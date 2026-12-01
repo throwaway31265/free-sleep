@@ -56,6 +56,7 @@ async function setupJobs() {
     logger.info('Done scheduling jobs!');
     serverStatus.status.alarmSchedule.status = 'healthy';
     serverStatus.status.jobs.status = 'healthy';
+    serverStatus.status.jobs.message = '';
     serverStatus.status.primeSchedule.status = 'healthy';
     serverStatus.status.powerSchedule.status = 'healthy';
     serverStatus.status.rebootSchedule.status = 'healthy';
@@ -69,27 +70,39 @@ async function setupJobs() {
 }
 
 let RETRY_COUNT = 0;
+let retryTimeout: NodeJS.Timeout | undefined;
 
+// Retries until the system clock syncs instead of giving up permanently after 100s.
 function waitForValidDateAndSetupJobs() {
-  serverStatus.status.systemDate.status = 'started';
+  if (retryTimeout) {
+    clearTimeout(retryTimeout);
+    retryTimeout = undefined;
+  }
 
   if (isSystemDateValid()) {
+    RETRY_COUNT = 0;
     serverStatus.status.systemDate.status = 'healthy';
     serverStatus.status.systemDate.message = '';
     logger.info('System date is valid. Setting up jobs...');
     void setupJobs();
-  } else if(RETRY_COUNT < 20) {
-    serverStatus.status.systemDate.status = 'retrying';
-    const message = `System date is invalid (year 2010). Retrying in 5 seconds... (Attempt #${RETRY_COUNT}})`;
-    serverStatus.status.systemDate.message = message;
-    RETRY_COUNT++;
-    logger.debug(message);
-    setTimeout(waitForValidDateAndSetupJobs, 5_000);
-  } else {
-    const message = `System date is invalid! No jobs can be scheduled! ${new Date().toISOString()} `;
-    serverStatus.status.systemDate.message = message;
-    logger.warn(message);
+    return;
   }
+
+  RETRY_COUNT++;
+  const delayMs = RETRY_COUNT <= 24 ? 5_000 : 15_000;
+  serverStatus.status.systemDate.status = 'retrying';
+  const message = `System date not yet valid (${new Date().toISOString()}). Retrying in ${delayMs / 1_000}s... (Attempt #${RETRY_COUNT})`;
+  serverStatus.status.systemDate.message = message;
+
+  if (RETRY_COUNT === 1) {
+    logger.info(message);
+  } else if (RETRY_COUNT === 24 || RETRY_COUNT % 120 === 0) {
+    logger.warn(message);
+  } else {
+    logger.debug(message);
+  }
+
+  retryTimeout = setTimeout(waitForValidDateAndSetupJobs, delayMs);
 }
 
 
@@ -103,7 +116,11 @@ chokidar.watch(config.lowDbFolder).on('change', (changedPath) => {
     logger.info(`Detected DB change, reloading... ${fileName}`);
   }
 
-  if (serverStatus.status.systemDate.status === 'healthy') {
+  if (serverStatus.status.systemDate.status === 'healthy' && isSystemDateValid()) {
+    if (retryTimeout) {
+      clearTimeout(retryTimeout);
+      retryTimeout = undefined;
+    }
     void setupJobs();
   } else {
     waitForValidDateAndSetupJobs();
