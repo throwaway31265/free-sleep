@@ -44,7 +44,7 @@ const transports: Array<winston.transports.ConsoleTransportInstance | winston.tr
 if (fileTransport) transports.push(fileTransport);
 
 const logger = winston.createLogger({
-  level: 'debug',
+  level: process.env.LOG_LEVEL?.toLowerCase() || 'info',
   format: winston.format.combine(
     winston.format.timestamp({
       format: () => moment.utc().format('YYYY-MM-DD HH:mm:ss [UTC]'),
