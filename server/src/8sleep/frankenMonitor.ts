@@ -1,7 +1,7 @@
 import moment from 'moment-timezone';
 import logger from '../logger.js';
 import settingsDB from '../db/settings.js';
-import { connectFranken } from './frankenServer.js';
+import { connectFranken, Franken } from './frankenServer.js';
 import { wait } from './promises.js';
 import { DeviceStatus, Version } from '../routes/deviceStatus/deviceStatusSchema.js';
 import { Side } from '../db/schedulesSchema.js';
@@ -84,41 +84,57 @@ export class FrankenMonitor {
 
 
   private async frankenLoop() {
-    const franken = await connectFranken();
-    this.deviceStatus = await franken.getDeviceStatus(false);
-    let hasGestures = this.deviceStatus.coverVersion !== Version.Pod3;
-    let waitTime = hasGestures ? 2_000 : 60_000;
-    if (hasGestures) {
-      this.deviceStatus = await franken.getDeviceStatus(true);
-      logger.debug(`Gestures supported for ${this.deviceStatus.coverVersion}`);
-    } else {
-      logger.debug(`Gestures not supported for ${this.deviceStatus.coverVersion}`);
-    }
+    let initialized = false;
     // No point in querying device status every 3 seconds for checking the prime status...
     while (this.isRunning) {
+      let activeFranken: Franken | undefined;
       try {
+        if (!initialized || !this.deviceStatus) {
+          activeFranken = await connectFranken();
+          this.deviceStatus = await activeFranken.getDeviceStatus(false);
+          const hasGestures = this.deviceStatus.coverVersion !== Version.Pod3;
+          if (hasGestures) {
+            this.deviceStatus = await activeFranken.getDeviceStatus(true);
+            logger.debug(`Gestures supported for ${this.deviceStatus.coverVersion}`);
+          } else {
+            logger.debug(`Gestures not supported for ${this.deviceStatus.coverVersion}`);
+          }
+          initialized = true;
+          serverStatus.status.franken.status = 'healthy';
+          serverStatus.status.franken.message = '';
+          serverStatus.status.frankenMonitor.status = 'healthy';
+          serverStatus.status.frankenMonitor.message = '';
+          serverStatus.status.frankenMonitor.timestamp = moment.tz().format();
+        }
+
         while (this.isRunning) {
-          hasGestures = this.deviceStatus.coverVersion !== Version.Pod3;
-          waitTime = hasGestures ? 2_000 : 60_000;
+          const hasGestures = this.deviceStatus.coverVersion !== Version.Pod3;
+          const waitTime = hasGestures ? 2_000 : 60_000;
           await wait(waitTime);
           if (!this.isRunning) break;
-          const franken = await connectFranken();
-          const nextDeviceStatus = await franken.getDeviceStatus(hasGestures);
+          activeFranken = await connectFranken();
+          const nextDeviceStatus = await activeFranken.getDeviceStatus(hasGestures);
           await settingsDB.read();
           if (hasGestures) {
-            this.processGestures(nextDeviceStatus);
+            await this.processGestures(nextDeviceStatus);
           }
           this.deviceStatus = nextDeviceStatus;
+          serverStatus.status.franken.status = 'healthy';
+          serverStatus.status.franken.message = '';
           serverStatus.status.frankenMonitor.status = 'healthy';
           serverStatus.status.frankenMonitor.message = '';
           serverStatus.status.frankenMonitor.timestamp = moment.tz().format();
         }
       } catch (error) {
+        initialized = false;
+        this.deviceStatus = undefined;
+        activeFranken?.close();
+        const message = error instanceof Error ? error.message : String(error);
         serverStatus.status.frankenMonitor.status = 'failed';
-        serverStatus.status.frankenMonitor.message = String(error);
+        serverStatus.status.frankenMonitor.message = message;
         serverStatus.status.frankenMonitor.timestamp = moment.tz().format();
-        logger.error(error instanceof Error ? error.message : String(error), 'franken disconnected');
-        await wait(waitTime);
+        logger.error(`FrankenMonitor disconnected (retrying in 5s): ${message}`);
+        await wait(5_000);
       }
     }
     logger.debug('FrankenMonitor loop exited');
