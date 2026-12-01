@@ -13,6 +13,12 @@ export class UnixSocketServer {
 
   private handleConnection(socket: Socket) {
     socket.on('error', (error) => logger.error({ error, message: 'Unix socket connection error' }));
+    socket.once('close', () => {
+      const index = this.pendingConnections.indexOf(socket);
+      if (index !== -1) {
+        this.pendingConnections.splice(index, 1);
+      }
+    });
 
     if (this.waiting) {
       const resolve = this.waiting;
@@ -37,9 +43,12 @@ export class UnixSocketServer {
   }
 
   public async waitForConnection(): Promise<Socket> {
-    if (this.pendingConnections.length > 0) {
+    while (this.pendingConnections.length > 0) {
       const connection = this.pendingConnections.shift() as Socket;
-      return connection;
+      if (!connection.destroyed && !connection.readableEnded && !connection.writableEnded) {
+        return connection;
+      }
+      connection.destroy();
     }
 
     logger.debug('Waiting for future connection');
