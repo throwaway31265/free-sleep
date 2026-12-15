@@ -1,18 +1,6 @@
 # Free Sleep — Local Control for 8 Sleep Pods
 
-## 👀 [Demo App](https://free-sleep.vercel.app/)
-
-## 💬 [Discord Server](https://discord.gg/JpArXnBgEj)
-- Support
-- Feature requests
-- Updates
-- Contributing
-
-## [🤖 Custom ChatGPT Support Bot](https://chatgpt.com/g/g-68fb217791dc8191b82d2d0ae7b29940-free-sleep-bot)
-
-- A custom ChatGPT with Free Sleep documentation and related resources. It can help troubleshoot installations, answer setup questions, and guide you through common issues.
-
----
+This fork currently contains personal modifications... 
 
 ## 🛠️ [Installation Instructions](./INSTALLATION.md) 🛠
 
@@ -25,11 +13,6 @@ Each Pod actually runs a small Linux computer inside it. Free Sleep installs a l
 - **App**: A simple, user-friendly web interface for changing temperatures, schedules, alarms, and settings. See [app demo here](https://free-sleep.vercel.app/)
 
 ## Compatability
-- Pod 1 - ❌ **NOT COMPATIBLE**
-- Pod 2 - ❌ **NOT COMPATIBLE**
-- Pod 3 - **(With SD card)** - ✅
-- Pod 3 - **(No SD card)** - ✅ FCC ID: 2AYXT61100001 (The FCC ID is located in the back of the pod where you plug in the water tubes)
-- Pod 4 ✅
 - Pod 5 ✅
 
 ---  
@@ -37,16 +20,6 @@ Each Pod actually runs a small Linux computer inside it. Free Sleep installs a l
 
 ---
 ## FAQ
-### Is it reversible?
-Yes, you can easily firmware reset the pod and go back to the official 8 Sleep App
-
-### Will I brick my pod?
-Pod 3 **without** the SD card, Pod 4, and Pod 5 are impossible to brick - _as long as you follow the directions_ 
-
-### Will it void my warranty?
-Free Sleep is not officially supported by 8 Sleep, so there’s always a chance it could affect your warranty.
-That said, you can fully reset the firmware and return the Pod to its original state at any time, and there’s no permanent modification made to the hardware.
-
 
 ## Features
 - Allows complete control of device WITHOUT requiring internet access. If you lose internet, your pod WILL NOT turn off, it will continue working! You can completely block WAN internet access if you'd like too. (I blocked all internet access from my pod on my router...)
@@ -59,7 +32,6 @@ That said, you can fully reset the firmware and return the Pod to its original s
   - Alarms - If you turn off the Pod prior to the alarm running, then the alarm will not run
 - Settings customization: Configure timezones, away mode, brightness of LED on pod
 - Website works on desktop and mobile
-
 
 ### Biometrics 📈
 - **The only biometrics data that has been validated is heart rate**, HRV & breathing rates have not been validated & may be inaccurate.
@@ -104,39 +76,10 @@ Vitals are inserted once every 60 seconds & you can access the raw data @ <POD_I
 - [front-end](app/README_APP.md)
 - [back-end](server/README_SERVER.md)
 
-
----
-
-## Support
-
-If you find this project helpful and would like to support its continued development, you can send a tip to my Bitcoin address or PayPal
-
-- [PayPal](https://paypal.me/realfreesleep)
-- BTC Address: `bc1qjapkufh65gs68v2mkvrzq2ney3vnvv87jdxxg6`
-
-Thank you for your support!
-
-
----
-## Supporters
-
-### Sentry.io 
-Sentry
-has generously sponsored error monitoring for the Free Sleep open-source project.
-Their support helps us maintain a more reliable experience for users by 
-enabling real-time visibility into issues and performance data — thank you, Sentry, 
-for supporting open-source innovation!
-
 ---
 
 ## License
-This project is licensed under the MIT License. See the `LICENSE.md` file for details.
-
----
-
-## Acknowledgments
-- Huge thanks to [@bobobo1618](https://github.com/bobobo1618) & their research on how the device is controlled via dac.sock
-
+All rights reserved.
 
 ---
 
@@ -153,5 +96,3 @@ This project is licensed under the MIT License. See the `LICENSE.md` file for de
 ![Settings](docs/settings.PNG)
 ![Settings](docs/settings_2.PNG)
 ![Support](docs/support.PNG)
-
-

@@ -19,11 +19,10 @@ export default function WaterNotification() {
       <Alert severity="warning">
         { `Unhandled deviceStatus.waterLevel: '${deviceStatus?.waterLevel}'` }
         <br />
-        Please create an issue and included the message above <Link href='https://github.com/throwaway31265/free-sleep/issues'>here</Link>
+        Please create an issue and included the message above <Link href='https://github.com/andrewmzhang/free-sleep/issues'>here</Link>
       </Alert>
     );
   }
   return null;
 
 }
-

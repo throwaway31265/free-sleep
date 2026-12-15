@@ -22,3 +22,7 @@ app/dist/
 /server/free-sleep-data/*
 
 !.gitkeep
+
+# Build output (generated, not tracked)
+/server/dist/
+/server/public/
