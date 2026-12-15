@@ -1,11 +1,11 @@
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, mkdirSync } from 'fs';
 import logger from './logger.js';
 
 
 function checkIfDacSockPathConfigured(): string | undefined {
   try {
     // Check if the file exists
-    const filePath = '/persistent/free-sleep-data/dac_sock_path.txt';
+    const filePath = `${process.env.DATA_FOLDER || '/persistent/free-sleep-data/'}dac_sock_path.txt`;
     if (!existsSync(filePath)) {
       logger.debug(`dac.sock path not configured, defaulting to pod 3 path...`);
       return;
@@ -41,7 +41,6 @@ const FIRMWARE_MAP: Record<FirmwareVersion, FirmwareConfig> = {
 
 
 class Config {
-  // eslint-disable-next-line no-use-before-define
   private static instance: Config;
   public dbFolder: string;
   public lowDbFolder: string;
@@ -56,6 +55,10 @@ class Config {
     this.dacSockPath = this.detectSockPath();
     this.dbFolder = process.env.DATA_FOLDER;
     this.lowDbFolder = `${this.dbFolder}lowdb/`;
+
+    // Ensure directories exist
+    mkdirSync(this.dbFolder, { recursive: true });
+    mkdirSync(this.lowDbFolder, { recursive: true });
   }
 
 

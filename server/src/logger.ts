@@ -3,7 +3,7 @@ import path from 'path';
 import winston from 'winston';
 import moment from 'moment';
 
-const logDir = '/persistent/free-sleep-data/logs';
+const logDir = `${process.env.DATA_FOLDER || '/persistent/free-sleep-data/'}logs`;
 const logFile = path.join(logDir, 'free-sleep.log');
 
 // Try to create directory, or fall back to console only

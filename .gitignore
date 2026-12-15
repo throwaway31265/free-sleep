@@ -21,8 +21,9 @@ app/dist/
 
 /server/free-sleep-data/*
 
-!.gitkeep
-
 # Build output (generated, not tracked)
 /server/dist/
 /server/public/
+
+# Server test data (created by npm test)
+/server/test-data/

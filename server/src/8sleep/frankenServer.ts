@@ -5,6 +5,7 @@ import { MessageReadTimeoutError, MessageStream } from './messageStream.js';
 import { FrankenCommand, frankenCommands } from './deviceApi.js';
 
 import { UnixSocketServer } from './unixSocketServer.js';
+import { isDummyFrankenEnabled, startDummyFrankenDevice } from './dummyFranken.js';
 import logger from '../logger.js';
 import { DeviceStatus } from '../routes/deviceStatus/deviceStatusSchema.js';
 import { loadDeviceStatus } from './loadDeviceStatus.js';
@@ -129,8 +130,9 @@ class FrankenServer {
   }
 
   public static async start(path: string) {
-    logger.debug(`Creating franken server on socket: ${config.dacSockPath}`);
+    logger.debug(`Creating franken server on socket: ${path}`);
     const unixSocketServer = await UnixSocketServer.start(path);
+    if (isDummyFrankenEnabled()) startDummyFrankenDevice(path); // Start dummy franken server listening to
     return new FrankenServer(unixSocketServer);
   }
 }

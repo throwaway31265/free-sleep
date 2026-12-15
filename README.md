@@ -76,6 +76,17 @@ Vitals are inserted once every 60 seconds & you can access the raw data @ <POD_I
 - [front-end](app/README_APP.md)
 - [back-end](server/README_SERVER.md)
 
+### Running tests
+Run these from the repository root unless noted.
+
+- **Server** (from `cd server/`): `npm test`
+  - Runs everything under `server/tests/` with Node's built-in test runner.
+  - The script sets `FRANKEN_DUMMY=true` (fake Franken device on `dac.sock`), `BLUETOOTHCTL_DUMMY` (set per test file, so bluetoothctl isn't needed), `ENV=local`, and `DATA_FOLDER=./test-data/`. You don't need to set these yourself.
+  - To run one file: `FRANKEN_DUMMY=true ENV=local DATA_FOLDER=./test-data/ node --loader ts-node/esm --test tests/baseControl/baseControlApi.test.ts` (from `server/`).
+- **Scheduling time math** (Node 24): `node --test tests/scheduling.test.mjs`
+- **Biometrics** (Python 3.9/3.10): `python -m unittest discover -s biometrics/tests -v`
+- **Install/maintenance scripts**: `python -m unittest discover -s scripts/tests -v`
+
 ---
 
 ## License
