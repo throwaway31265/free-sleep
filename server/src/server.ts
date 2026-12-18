@@ -92,11 +92,13 @@ async function initFranken() {
   await connectFranken();
 
   serverStatus.status.franken.status = 'healthy';
+  serverStatus.status.franken.message = '';
   logger.info('Franken has been initialized successfully.');
 }
 
 
 const initFrankenMonitor = () => {
+  if (frankenMonitor) return;
   logger.info('Starting franken monitor...');
   serverStatus.status.frankenMonitor.status = 'started';
   frankenMonitor = new FrankenMonitor();
@@ -116,19 +118,19 @@ async function startServer() {
   serverStatus.status.express.status = 'healthy';
   serverStatus.status.logger.status = 'healthy';
 
-  // Initialize Franken once before listening
+  // Initialize Franken once before listening; always start FrankenMonitor so it can recover
   if (!config.remoteDevMode) {
     void initFranken()
-      .then(() => {
-        setupSentryTags();
-        initFrankenMonitor();
-      })
+      .then(() => setupSentryTags())
       .catch(error => {
         serverStatus.status.franken.status = 'failed';
         const message = error instanceof Error ? error.message : String(error);
         serverStatus.status.franken.message = message;
 
         logger.error(error);
+      })
+      .finally(() => {
+        initFrankenMonitor();
       });
   }
   void loadWifiSignalStrength();
