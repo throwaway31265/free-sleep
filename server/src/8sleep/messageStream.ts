@@ -1,4 +1,3 @@
-import { once } from 'events';
 import binarySplit from 'binary-split';
 import { Transform } from 'stream';
 
@@ -26,35 +25,64 @@ export class MessageStream {
     this.splitter.on('end', () => {
       this.ended = true;
     });
+    this.splitter.on('close', () => {
+      this.ended = true;
+    });
     this.splitter.on('error', (err: unknown) => {
       this.error = err;
     });
 
     readable.pipe(this.splitter);
-    readable.on('error', (error) => this.splitter.destroy(error));
+    const streamState = readable as NodeJS.ReadableStream & {
+      destroyed?: boolean;
+      readableEnded?: boolean;
+    };
+    if (streamState.destroyed || streamState.readableEnded) {
+      this.ended = true;
+    }
+    readable.on('close', () => {
+      if (!this.splitter.writableEnded && !this.splitter.destroyed) {
+        this.ended = true;
+        this.splitter.destroy();
+      }
+    });
+    readable.on('error', (error: Error) => {
+      this.error = error;
+      this.splitter.destroy(error);
+    });
   }
 
-  private async waitForData(timeoutMs?: number) {
-    if (!timeoutMs) {
-      await once(this.splitter, 'data');
-      return;
-    }
+  // Resolves on incoming data, stream end/close, or error so reads never hang on closed sockets.
+  private waitForActivity(timeoutMs?: number): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      let timer: NodeJS.Timeout | undefined;
+      const onEvent = () => {
+        if (timer) clearTimeout(timer);
+        this.splitter.off('data', onEvent);
+        this.splitter.off('end', onEvent);
+        this.splitter.off('close', onEvent);
+        this.splitter.off('error', onEvent);
+        resolve();
+      };
 
-    let timeout: NodeJS.Timeout | undefined;
-    try {
-      await Promise.race([
-        once(this.splitter, 'data'),
-        new Promise<never>((_resolve, reject) => {
-          timeout = setTimeout(() => reject(new MessageReadTimeoutError(timeoutMs)), timeoutMs);
-        }),
-      ]);
-    } finally {
-      if (timeout) clearTimeout(timeout);
-    }
+      this.splitter.on('data', onEvent);
+      this.splitter.on('end', onEvent);
+      this.splitter.on('close', onEvent);
+      this.splitter.on('error', onEvent);
+
+      if (timeoutMs && timeoutMs > 0) {
+        timer = setTimeout(() => {
+          this.splitter.off('data', onEvent);
+          this.splitter.off('end', onEvent);
+          this.splitter.off('close', onEvent);
+          this.splitter.off('error', onEvent);
+          reject(new MessageReadTimeoutError(timeoutMs));
+        }, timeoutMs);
+      }
+    });
   }
 
   public async readMessage(timeoutMs?: number): Promise<Buffer> {
-    // eslint-disable-next-line no-constant-condition
     while (true) {
       if (this.queue.length > 0) {
         return this.queue.shift() as Buffer;
@@ -66,11 +94,11 @@ export class MessageStream {
         throw err;
       }
 
-      if (this.ended) {
+      if (this.ended || this.splitter.destroyed) {
         throw new Error('stream ended');
       }
 
-      await this.waitForData(timeoutMs);
+      await this.waitForActivity(timeoutMs);
     }
   }
 }
