@@ -132,7 +132,7 @@ async function startServer() {
       });
   }
   void loadWifiSignalStrength();
-  setInterval(loadWifiSignalStrength, 10_000);
+  setInterval(loadWifiSignalStrength, 60_000);
 
   // Register signal handlers for graceful shutdown
   process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
