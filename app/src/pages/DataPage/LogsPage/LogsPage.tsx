@@ -8,6 +8,10 @@ import Header from '../Header.tsx';
 import TextSnippetIcon from '@mui/icons-material/TextSnippet';
 
 
+type LogMessage = {
+  message: string;
+};
+
 export default function LogsPage() {
   const [logs, setLogs] = useState<string[]>([]);
   const [logFiles, setLogFiles] = useState<string[]>([]);
@@ -40,8 +44,8 @@ export default function LogsPage() {
 
     const eventSource = new EventSource(`${baseURL}/api/logs/${selectedLog}`);
 
-    eventSource.onmessage = (event) => {
-      const logData = JSON.parse(event.data);
+    eventSource.onmessage = (event: MessageEvent<string>) => {
+      const logData = JSON.parse(event.data) as LogMessage;
       setLogs((prevLogs) => [...prevLogs.slice(-999), logData.message]); // Keep last 1000 logs
     };
 

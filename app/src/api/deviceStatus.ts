@@ -1,5 +1,5 @@
 import axios from './api';
-import { useQuery } from '@tanstack/react-query';
+import { QueryObserverResult, useQuery } from '@tanstack/react-query';
 import { DeepPartial } from 'ts-essentials';
 import { DeviceStatus } from './deviceStatusSchema';
 
@@ -7,6 +7,9 @@ import { DeviceStatus } from './deviceStatusSchema';
 export const getDeviceStatus = async () => {
   return axios.get<DeviceStatus>('/deviceStatus');
 };
+
+// Refetch function returned by useDeviceStatus, shared by components that refresh device status after a write.
+export type DeviceStatusRefetch = () => Promise<QueryObserverResult<DeviceStatus>>;
 
 export const useDeviceStatus = () => useQuery<DeviceStatus>({
   queryKey: ['useDeviceStatus'],

@@ -4,12 +4,12 @@ import { Button, Box } from '@mui/material';
 import { Add, Remove } from '@mui/icons-material';
 import { useControlTempStore } from './controlTempStore.tsx';
 import { useAppStore } from '@state/appStore.tsx';
-import { postDeviceStatus } from '@api/deviceStatus.ts';
+import { DeviceStatusRefetch, postDeviceStatus } from '@api/deviceStatus.ts';
 import { useSettings } from '@api/settings.ts';
 import { MIN_TEMP_F, MAX_TEMP_F } from '@lib/temperatureConversions.ts';
 
 type TemperatureButtonsProps = {
-  refetch: any;
+  refetch: DeviceStatusRefetch;
   currentTargetTemp: number;
 }
 

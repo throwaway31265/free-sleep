@@ -1,9 +1,9 @@
 import Button from '@mui/material/Button';
-import { postDeviceStatus } from '@api/deviceStatus.ts';
+import { DeviceStatusRefetch, postDeviceStatus } from '@api/deviceStatus.ts';
 import { useAppStore } from '@state/appStore.tsx';
 
 type PrimeButtonProps = {
-  refetch: any;
+  refetch: DeviceStatusRefetch;
 }
 
 export default function PrimeButton({ refetch }: PrimeButtonProps) {

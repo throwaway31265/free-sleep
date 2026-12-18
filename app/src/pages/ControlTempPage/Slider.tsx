@@ -1,5 +1,5 @@
 import { CircularSliderWithChildren } from 'react-circular-slider-svg';
-import { postDeviceStatus } from '@api/deviceStatus.ts';
+import { DeviceStatusRefetch, postDeviceStatus } from '@api/deviceStatus.ts';
 import { useAppStore } from '@state/appStore';
 import styles from './Slider.module.scss';
 import TemperatureLabel from './TemperatureLabel.tsx';
@@ -14,7 +14,7 @@ type SliderProps = {
   isOn: boolean;
   currentTargetTemp: number;
   currentTemperatureF: number;
-  refetch: any;
+  refetch: DeviceStatusRefetch;
   displayCelsius: boolean;
 }
 

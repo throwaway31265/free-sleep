@@ -1,7 +1,3 @@
-import { initSentry } from './sentry.tsx';
-initSentry();
-import * as Sentry from '@sentry/react';
-
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { createRoot } from 'react-dom/client';
 import { CssBaseline } from '@mui/material';
@@ -24,6 +20,15 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterMoment } from '@mui/x-date-pickers/AdapterMoment';
 import LogsPage from './pages/DataPage/LogsPage/LogsPage.tsx';
 import StatusPage from './pages/StatusPage/StatusPage.tsx';
+import BaseControlPage from './pages/BaseControlPage/BaseControlPage.tsx';
+import {
+  TEMPERATURE_ROUTE,
+  ELEVATION_ROUTE,
+  SCHEDULES_ROUTE,
+  DATA_ROUTE,
+  STATUS_ROUTE,
+  SETTINGS_ROUTE,
+} from './components/pages';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,9 +37,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-const SentryRoutes = Sentry.withSentryReactRouterV7Routing(Routes);
-
 
 const App = () => {
   return (
@@ -53,24 +55,25 @@ const App = () => {
               } }
             />
             <BrowserRouter basename="/">
-              <SentryRoutes>
+              <Routes>
                 <Route path="/" element={ <Layout/> }>
                   <Route index element={ <ControlTempPage/> }/>
-                  <Route path="temperature" element={ <ControlTempPage/> }/>
+                  <Route path={ TEMPERATURE_ROUTE } element={ <ControlTempPage/> }/>
                   <Route path="left" element={ <ControlTempPage/> }/>
                   <Route path="right" element={ <ControlTempPage/> }/>
-                  <Route path="status" element={ <StatusPage /> } />
+                  <Route path={ STATUS_ROUTE } element={ <StatusPage /> } />
+                  <Route path={ ELEVATION_ROUTE } element={ <BaseControlPage /> } />
 
-                  <Route path="data" element={ <DataPage /> }>
+                  <Route path={ DATA_ROUTE } element={ <DataPage /> }>
                     <Route path="sleep" element={ <SleepPage/> }/>
                     <Route path="logs" element={ <LogsPage/> }/>
                     <Route path="vitals" element={ <VitalsPage/> }/>
                   </Route>
 
-                  <Route path="settings" element={ <SettingsPage/> }/>
-                  <Route path="schedules" element={ <SchedulePage/> }/>
+                  <Route path={ SETTINGS_ROUTE } element={ <SettingsPage/> }/>
+                  <Route path={ SCHEDULES_ROUTE } element={ <SchedulePage/> }/>
                 </Route>
-              </SentryRoutes>
+              </Routes>
             </BrowserRouter>
           </AppStoreProvider>
         </LocalizationProvider>

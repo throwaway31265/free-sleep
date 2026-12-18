@@ -8,6 +8,7 @@ import type { SleepRecord } from '@api/sleepSchema.ts';
 import type { VitalsRecord } from '@api/vitals.ts';
 import type { ServerStatus } from '@api/serverStatusSchema.ts';
 import type { Jobs } from '@api/jobs.ts';
+import type { BaseStatus } from '@api/baseControl.ts';
 
 type Side = 'left' | 'right';
 
@@ -255,9 +256,6 @@ const createSettings = (): Settings => ({
 });
 
 const createServices = (): Services => ({
-  sentryLogging: {
-    enabled: true,
-  },
   biometrics: {
     enabled: true,
     jobs: {
@@ -339,6 +337,15 @@ const createDeviceStatus = (): DeviceStatus => ({
     branch: 'main',
   },
   wifiStrength: 82,
+});
+
+// Demo base is always configured so the Elevation page and nav item appear.
+const createBaseStatus = (): BaseStatus => ({
+  head: 0,
+  feet: 0,
+  isMoving: false,
+  lastUpdate: new Date().toISOString(),
+  isConfigured: true,
 });
 
 const createServerStatus = (): ServerStatus => ({
@@ -486,6 +493,7 @@ let settings = createSettings();
 let services = createServices();
 let deviceStatus = createDeviceStatus();
 let serverStatus = createServerStatus();
+let baseStatus = createBaseStatus();
 let logsStore = createLogs();
 
 export const mergeDeep = (target: unknown, source: unknown): unknown => {
@@ -538,6 +546,33 @@ export const getServerStatus = () => serverStatus;
 export const setServerStatus = (next: ServerStatus) => {
   serverStatus = clone(next);
   return serverStatus;
+};
+
+export const getBaseStatus = () => baseStatus;
+// Merges a partial update and refreshes lastUpdate, like the server does after a command.
+export const updateBaseStatus = (partial: Partial<BaseStatus>) => {
+  baseStatus = { ...baseStatus, ...partial, lastUpdate: new Date().toISOString() };
+  return baseStatus;
+};
+
+// The real base reports isMoving true, then false once it arrives. The page relies on
+// that transition to clear its "moving" state, so the demo must report it too.
+const MOCK_MOVE_DURATION_MS = 3000;
+let movementTimer: ReturnType<typeof setTimeout> | null = null;
+
+export const simulateBaseMovement = (targetAngles: Pick<BaseStatus, 'head' | 'feet'>) => {
+  if (movementTimer) clearTimeout(movementTimer);
+  updateBaseStatus({ ...targetAngles, isMoving: true });
+  movementTimer = setTimeout(() => {
+    movementTimer = null;
+    updateBaseStatus({ isMoving: false });
+  }, MOCK_MOVE_DURATION_MS);
+};
+
+export const stopSimulatedBaseMovement = () => {
+  if (movementTimer) clearTimeout(movementTimer);
+  movementTimer = null;
+  updateBaseStatus({ isMoving: false });
 };
 
 export const listSleepRecords = () => sleepRecords;

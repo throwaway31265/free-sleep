@@ -1,7 +1,7 @@
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
 import SearchIcon from '@mui/icons-material/Search';
 import { Button, Box } from '@mui/material';
-import { postDeviceStatus } from '@api/deviceStatus.ts';
+import { DeviceStatusRefetch, postDeviceStatus } from '@api/deviceStatus.ts';
 import { DeviceStatus } from '@api/deviceStatusSchema.ts';
 import { DeepPartial } from 'ts-essentials';
 import { useAppStore } from '@state/appStore.tsx';
@@ -15,7 +15,7 @@ import { useControlTempStore } from './controlTempStore.tsx';
 
 type PowerButtonProps = {
   isOn: boolean;
-  refetch: any;
+  refetch: DeviceStatusRefetch;
 }
 
 export default function PowerButton({ isOn, refetch }: PowerButtonProps) {
@@ -49,7 +49,9 @@ export default function PowerButton({ isOn, refetch }: PowerButtonProps) {
         return new Promise((resolve) => setTimeout(resolve, 1_000));
       })
       .then(() => refetch())
-      .then((data) => setDeviceStatus(data.data))
+      .then((result) => {
+        if (result.data) setDeviceStatus(result.data);
+      })
       .catch(error => {
         console.error(error);
       })

@@ -121,7 +121,7 @@ export default function VitalsLineChart({ vitalsRecords, metric }: VitalsLineCha
             id: 'Years',
             dataKey: 'timestamp',
             scaleType: 'time',
-            valueFormatter: (periodStart) =>
+            valueFormatter: (periodStart: string | number | Date) =>
               moment(periodStart).format('HH:mm'),
           },
         ] }
@@ -131,7 +131,7 @@ export default function VitalsLineChart({ vitalsRecords, metric }: VitalsLineCha
             id: label,
             label: label,
             dataKey: metric,
-            valueFormatter: (metric) => (metric !== null && !isNaN(metric) ? metric.toFixed(0) : 'Invalid'),
+            valueFormatter: (metric: number | null) => (metric !== null && !isNaN(metric) ? metric.toFixed(0) : 'Invalid'),
             showMark: false,
           },
         ] }

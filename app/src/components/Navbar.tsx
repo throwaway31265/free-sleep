@@ -1,10 +1,11 @@
 import { Badge, Box, BottomNavigation, BottomNavigationAction, Button, LinearProgress, Typography } from '@mui/material';
-import { ReactElement } from 'react';
+import { ReactElement, useEffect, useMemo } from 'react';
 import NightsStayOutlinedIcon from '@mui/icons-material/NightsStayOutlined';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '@state/appStore.tsx';
 import { useServerInfo } from '@api/serverInfo.ts';
-import { PAGES, getPageForPath } from './pages';
+import { useBaseStatus } from '@api/baseControl.ts';
+import { ELEVATION_ROUTE, SETTINGS_ROUTE, PAGES, getPageForPath } from './pages';
 import ConnectionBadge from './ConnectionBadge';
 
 export default function Navbar() {
@@ -12,15 +13,30 @@ export default function Navbar() {
   const navigate = useNavigate();
   const { isUpdating } = useAppStore();
   const { data: serverInfo, isError: versionError } = useServerInfo();
+  const { data: baseStatus } = useBaseStatus();
+
+  // DEBUG: log base status whenever it changes. Remove when done.
+  useEffect(() => {
+    // eslint-disable-next-line no-console
+    console.debug('[DEBUG] baseStatus', baseStatus);
+  }, [baseStatus]);
+
   const updateAvailable = Boolean(serverInfo?.updateAvailable) && !versionError;
   const activePage = getPageForPath(pathname);
+
+  // Elevation is only offered when an elevation-capable base was detected.
+  const isElevationAvailable = baseStatus?.isConfigured === true;
+  const visiblePages = useMemo(
+    () => PAGES.filter(page => page.route !== ELEVATION_ROUTE || isElevationAvailable),
+    [isElevationAvailable],
+  );
 
   // Use the same cached version check as Settings for both navigation layouts.
   const navigationIcon = (route: string, icon: ReactElement) => (
     <Badge
       variant="dot"
       color="info"
-      invisible={ route !== '/settings' || !updateAvailable }
+      invisible={ route !== SETTINGS_ROUTE || !updateAvailable }
       sx={ theme => ({ '& .MuiBadge-badge': { boxShadow: `0 0 0 2px ${theme.palette.background.default}` } }) }
     >
       { icon }
@@ -46,14 +62,14 @@ export default function Navbar() {
         </Box>
         <Typography variant="overline" sx={ { color: 'text.secondary', px: 1.5, mb: 1 } }>Workspace</Typography>
         <Box component="nav" aria-label="Main navigation" sx={ { display: 'flex', flexDirection: 'column', gap: 0.5 } }>
-          { PAGES.map(({ title, route, icon }) => (
+          { visiblePages.map(({ title, route, icon }) => (
             <Button
               key={ route }
               component={ Link }
               to={ route }
               startIcon={ navigationIcon(route, icon) }
               aria-current={ activePage.route === route ? 'page' : undefined }
-              aria-label={ route === '/settings' && updateAvailable ? 'Settings, update available' : title }
+              aria-label={ route === SETTINGS_ROUTE && updateAvailable ? 'Settings, update available' : title }
               sx={ {
                 justifyContent: 'flex-start', px: 1.5, py: 1.15,
                 color: activePage.route === route ? 'text.primary' : 'text.secondary',
@@ -79,8 +95,8 @@ export default function Navbar() {
       >
         <BottomNavigation
           showLabels
-          value={ PAGES.indexOf(activePage) }
-          onChange={ (_, index) => navigate(PAGES[index].route) }
+          value={ visiblePages.indexOf(activePage) }
+          onChange={ (_, index) => navigate(visiblePages[index].route) }
           sx={ {
             bgcolor: 'transparent', height: 68,
             '& .MuiBottomNavigationAction-root': { minWidth: 0, color: 'text.secondary', px: 0.5, gap: 0.75 },
@@ -89,13 +105,13 @@ export default function Navbar() {
             '& .MuiSvgIcon-root': { fontSize: 22 },
           } }
         >
-          { PAGES.map(({ title, route, icon }) => (
+          { visiblePages.map(({ title, route, icon }) => (
             <BottomNavigationAction
               key={ route }
               label={ title }
               icon={ navigationIcon(route, icon) }
               aria-current={ activePage.route === route ? 'page' : undefined }
-              aria-label={ route === '/settings' && updateAvailable ? 'Settings, update available' : title }
+              aria-label={ route === SETTINGS_ROUTE && updateAvailable ? 'Settings, update available' : title }
             />
           )) }
         </BottomNavigation>

@@ -9,12 +9,12 @@ import {
 import { useAppStore } from '@state/appStore.tsx';
 import AlarmIcon from '@mui/icons-material/Alarm';
 import { keyframes } from '@mui/system';
-import { postDeviceStatus } from '@api/deviceStatus.ts';
+import { DeviceStatusRefetch, postDeviceStatus } from '@api/deviceStatus.ts';
 import { useControlTempStore } from './controlTempStore.tsx';
 
 
 type AlarmDismissalProps = {
-  refetch: any;
+  refetch: DeviceStatusRefetch;
 }
 
 const pulse = keyframes`

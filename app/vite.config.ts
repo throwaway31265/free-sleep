@@ -1,25 +1,10 @@
-import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import info from '../server/src/serverInfo.json' with { type: 'json' };
 
 const isDemoMode = process.env.VITE_ENV === 'demo';
-const isProdMode = process.env.VITE_ENV === 'prod';
-
-const plugins = [react()];
-
-if (isProdMode) {
-  plugins.push(sentryVitePlugin({
-    org: 'free-sleep',
-    project: 'app',
-    release: {
-      name: info.version,
-    }
-  }));
-}
 
 export default defineConfig({
-  plugins,
+  plugins: [react()],
   resolve: {
     tsconfigPaths: true,
   },

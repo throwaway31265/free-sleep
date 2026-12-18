@@ -46,20 +46,6 @@ export default function FeaturesSection() {
             sh /home/dac/free-sleep/scripts/enable_biometrics.sh
           </Box>
         </SettingToggle>
-        <Box sx={ { borderTop: '1px solid', borderColor: 'divider', pt: 2 } }>
-          <SettingToggle
-            control={
-              <Switch
-                disabled={ isUpdating }
-                checked={ services.sentryLogging.enabled }
-                onChange={ (event) => updateServices({ sentryLogging: { enabled: event.target.checked } }) }
-              />
-            }
-            label="Enable Sentry error reporting"
-          >
-            Help improve stability by sending anonymous error reports to the free-sleep maintainers.
-          </SettingToggle>
-        </Box>
       </Box>
     </Section>
   );

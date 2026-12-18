@@ -3,6 +3,7 @@ import { delay } from 'msw/utils/delay';
 import { sse } from 'msw/sse';
 import type { SleepRecord } from '@api/sleepSchema.ts';
 import type { Jobs } from '@api/jobs.ts';
+import { BASE_PRESETS, type BasePosition, type BasePreset } from '@api/baseControl.ts';
 import {
   getServices,
   updateServices,
@@ -13,6 +14,9 @@ import {
   getDeviceStatus,
   updateDeviceStatus,
   getServerStatus,
+  getBaseStatus,
+  simulateBaseMovement,
+  stopSimulatedBaseMovement,
   listSleepRecords,
   setSleepRecords,
   listMovementRecords,
@@ -88,6 +92,32 @@ export const handlers = [
   http.get('/api/serverStatus', async () => {
     await delay(150);
     return HttpResponse.json(deepClone(getServerStatus()));
+  }),
+  http.get('/api/base-control', async () => {
+    await delay(100);
+    return HttpResponse.json(deepClone(getBaseStatus()));
+  }),
+  // Mirrors the server: a move sets the target angles and reports success.
+  http.post('/api/base-control', async ({ request }) => {
+    const position = (await request.json()) as BasePosition;
+    simulateBaseMovement({ head: position.head, feet: position.feet });
+    await delay(120);
+    return HttpResponse.json({ success: true, position });
+  }),
+  http.post('/api/base-control/preset', async ({ request }) => {
+    const { preset } = (await request.json()) as { preset: BasePreset };
+    if (!(preset in BASE_PRESETS)) {
+      return HttpResponse.json({ error: 'Invalid preset' }, { status: 400 });
+    }
+    const position = BASE_PRESETS[preset];
+    simulateBaseMovement({ head: position.head, feet: position.feet });
+    await delay(120);
+    return HttpResponse.json({ success: true, preset, position });
+  }),
+  http.post('/api/base-control/stop', async () => {
+    stopSimulatedBaseMovement();
+    await delay(80);
+    return HttpResponse.json({ success: true, message: 'Stop command sent' });
   }),
   http.get('/api/metrics/sleep', async ({ request }) => {
     const filters = toFilters(request);

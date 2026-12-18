@@ -13,7 +13,7 @@ export default function DayTabs() {
     <Paper sx={ { width: '100%' } }>
       <Tabs
         value={ selectedDayIndex || 0 }
-        onChange={ (_, index) => selectDay(index) }
+        onChange={ (_, index: number) => selectDay(index) }
         aria-label="Days of the week"
         sx={ {
           width: '100%',

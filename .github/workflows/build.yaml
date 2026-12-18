@@ -11,8 +11,9 @@ on:
 jobs:
   build:
     name: Build
-    if: false # temporarily disabled
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -49,12 +50,13 @@ jobs:
 
       - name: Package server output
         run: |
-          mkdir -p free-sleep-main
+          mkdir -p free-sleep-main/server/
           mv server/dist server/public free-sleep-main/
-          zip -r free-sleep-main.zip free-sleep-main
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7
+      - name: Deploy to deploy branch
+        # Only deploy on pushes to main, not on pull requests
+        if: github.event_name != 'pull_request'
+        uses: JamesIves/github-pages-deploy-action@v4
         with:
-          name: free-sleep-main
-          path: free-sleep-main.zip
+          branch: deploy
+          folder: free-sleep-main
