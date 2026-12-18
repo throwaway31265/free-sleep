@@ -30,12 +30,12 @@ const scheduleRebootJob = (onHour: number, onMinute: number, timeZone: TimeZone)
       }
       logger.info(`Executing scheduled reboot job`);
       reboot();
-      serverStatus.status.alarmSchedule.status = 'healthy';
-      serverStatus.status.alarmSchedule.message = '';
+      serverStatus.status.rebootSchedule.status = 'healthy';
+      serverStatus.status.rebootSchedule.message = '';
     } catch (error: unknown) {
-      serverStatus.status.alarmSchedule.status = 'failed';
+      serverStatus.status.rebootSchedule.status = 'failed';
       const message = error instanceof Error ? error.message : String(error);
-      serverStatus.status.alarmSchedule.message = message;
+      serverStatus.status.rebootSchedule.message = message;
       logger.error(error);
     }
   });
