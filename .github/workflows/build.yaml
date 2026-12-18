@@ -54,6 +54,10 @@ jobs:
           mv server/dist server/public free-sleep-main/server/
           mv server/package-lock.json free-sleep-main/server/
           mv server/package.json free-sleep-main/server/
+          mv scripts free-sleep-main/
+          mv server/prisma free-sleep-main/server/
+          mv server/.env.pod free-sleep-main/server/
+          mv biometrics free-sleep-main/
 
       - name: Deploy to deploy branch
         # Only deploy on pushes to main, not on pull requests
