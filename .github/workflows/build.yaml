@@ -51,7 +51,9 @@ jobs:
       - name: Package server output
         run: |
           mkdir -p free-sleep-main/server/
-          mv server/dist server/public free-sleep-main/
+          mv server/dist server/public free-sleep-main/server/
+          mv server/package-lock.json free-sleep-main/server/
+          mv server/package.json free-sleep-main/server/
 
       - name: Deploy to deploy branch
         # Only deploy on pushes to main, not on pull requests
