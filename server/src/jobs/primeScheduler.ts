@@ -64,20 +64,25 @@ const scheduleCalibrationJob = (onHour: number, onMinute: number, timeZone: Time
 export const schedulePrimingRebootAndCalibration = (settingsData: Settings) => {
   const { timeZone, primePodDaily } = settingsData;
   if (timeZone === null) return;
+
+  const referenceTime = primePodDaily.time || '14:00';
+  const [onHour, onMinute] = referenceTime.split(':').map(Number);
+  const rebootHour = (onHour + 23) % 24;
+
+  // Always schedule daily reboot and biometric calibration; each handler checks its own enabled flag
+  scheduleRebootJob(rebootHour, onMinute, timeZone);
+  scheduleCalibrationJob(onHour, 0, timeZone, 'left');
+  scheduleCalibrationJob(onHour, 30, timeZone, 'right');
+
   if (!primePodDaily.enabled) return;
+
   const dailyRule = new schedule.RecurrenceRule();
-  const { time } = primePodDaily;
-  const [onHour, onMinute] = time.split(':').map(Number);
   dailyRule.hour = onHour;
   dailyRule.minute = onMinute;
   dailyRule.tz = timeZone;
 
-  scheduleRebootJob(onHour - 1, onMinute, timeZone);
-  scheduleCalibrationJob(onHour, 0, timeZone, 'left');
-  scheduleCalibrationJob(onHour, 30, timeZone, 'right');
-
-  logger.debug(`Scheduling daily prime job at ${primePodDaily.time}`);
-  schedule.scheduleJob(`daily-priming-${time}`, dailyRule, async () => {
+  logger.debug(`Scheduling daily prime job at ${referenceTime}`);
+  schedule.scheduleJob(`daily-priming-${referenceTime}`, dailyRule, async () => {
     try {
       logger.info(`Executing scheduled prime job`);
       await updateDeviceStatus({ isPriming: true });
