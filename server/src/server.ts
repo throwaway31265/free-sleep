@@ -111,7 +111,7 @@ async function startServer() {
   setupRoutes(app);
   // Listen on desired port
   server = app.listen(port, () => {
-    logger.debug(`Server running on http://localhost:${port}`);
+    logger.info(`Server running on http://localhost:${port}`);
   });
   serverStatus.status.express.status = 'healthy';
   serverStatus.status.logger.status = 'healthy';
