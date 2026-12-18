@@ -4,6 +4,7 @@ import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
 import HourglassEmptyRoundedIcon from '@mui/icons-material/HourglassEmptyRounded';
 import InfoRoundedIcon from '@mui/icons-material/InfoRounded';
+import WarningRoundedIcon from '@mui/icons-material/WarningRounded';
 import { Chip } from '@mui/material';
 import { StatusInfo, Status } from '@api/serverStatusSchema.ts';
 
@@ -12,6 +13,16 @@ const statusMeta: Record<
   Status,
   { color: 'default' | 'info' | 'warning' | 'error' | 'success'; icon: React.ReactNode; label: string }
 > = {
+  unavailable: {
+    color: 'default',
+    icon: <InfoRoundedIcon fontSize="small" />,
+    label: 'Unavailable',
+  },
+  warning: {
+    color: 'warning',
+    icon: <WarningRoundedIcon fontSize="small" />,
+    label: 'Warning',
+  },
   not_started: {
     color: 'default',
     icon: <HourglassEmptyRoundedIcon fontSize="small" />,

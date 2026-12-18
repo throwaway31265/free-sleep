@@ -9,6 +9,8 @@ const StatusSchema = z.enum([
   'restarting',
   'retrying',
   'started',
+  'unavailable',
+  'warning',
 ]);
 
 export type Status = z.infer<typeof StatusSchema>;
@@ -36,6 +38,7 @@ export type ServerStatus = {
   rebootSchedule: StatusInfo;
   systemDate: StatusInfo;
   temperatureSchedule: StatusInfo;
+  emmc?: StatusInfo;
   analyzeSleepLeft?: StatusInfo;
   analyzeSleepRight?: StatusInfo;
   biometricsInstallation?: StatusInfo;

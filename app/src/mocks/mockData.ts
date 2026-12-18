@@ -414,6 +414,17 @@ const createServerStatus = (): ServerStatus => ({
     description: 'Temperature automation',
     message: '',
   },
+  emmc: {
+    name: 'eMMC wear',
+    status: 'healthy',
+    description: [
+      'Estimated storage lifetime used, reported in 10% ranges.',
+      'Type A: 0–10% lifetime used (0x01)',
+      'Type B: 0–10% lifetime used (0x01)',
+      'Pre end-of-life: Normal (less than 80% of reserve blocks used) (0x01)',
+    ].join('\n'),
+    message: '',
+  },
   analyzeSleepLeft: {
     name: 'Analyze sleep - left',
     status: 'healthy',

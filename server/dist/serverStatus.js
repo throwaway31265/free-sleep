@@ -1,9 +1,10 @@
 
-!function(){try{var e="undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof globalThis?globalThis:"undefined"!=typeof self?self:{},n=(new e.Error).stack;n&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[n]="d328a8ca-176d-5106-a415-4ef0bc39212a")}catch(e){}}();
+!function(){try{var e="undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof globalThis?globalThis:"undefined"!=typeof self?self:{},n=(new e.Error).stack;n&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[n]="f3851104-62d6-5089-a052-2492943a8072")}catch(e){}}();
 import { isSystemDateValid } from './jobs/isSystemDateValid.js';
 import servicesDB from './db/services.js';
 import { prisma } from './db/prisma.js';
 import moment from 'moment-timezone';
+import { loadEmmcHealth } from './system/emmcHealth.js';
 await servicesDB.read();
 class ServerStatus {
     // eslint-disable-next-line no-use-before-define
@@ -151,9 +152,10 @@ class ServerStatus {
         await this.updateDB();
         await this.updateServices();
         this.updateSystemDate();
+        this.status.emmc = await loadEmmcHealth();
         return this.status;
     }
 }
 export default ServerStatus.getInstance();
 //# sourceMappingURL=serverStatus.js.map
-//# debugId=d328a8ca-176d-5106-a415-4ef0bc39212a
+//# debugId=f3851104-62d6-5089-a052-2492943a8072
