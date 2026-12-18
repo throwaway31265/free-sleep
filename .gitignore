@@ -10,6 +10,8 @@ yarn-error.log*
 .pnpm-debug.log*
 
 *.tsbuildinfo
+__pycache__/
+*.py[cod]
 tmp
 
 *.log
@@ -27,3 +29,4 @@ app/dist/
 
 # Server test data (created by npm test)
 /server/test-data/
+/server/test-results/

@@ -141,4 +141,11 @@ export default [
       ]
     },
   },
+  {
+    // Plain Node ESM scripts (test runner, maintenance helpers) run under Node, so they need Node globals like `process`.
+    files: ['scripts/**/*.{js,mjs}', 'tests/**/*.{js,mjs}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ];

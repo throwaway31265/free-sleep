@@ -63,7 +63,6 @@ jobs:
   test-server:
     name: Test Server
     runs-on: ubuntu-latest
-    if: false # temporarily disabled
     permissions:
       contents: read
       checks: write

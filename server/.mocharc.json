@@ -1,0 +1,10 @@
+{
+  "spec": "tests/**/*.test.ts",
+  "require": [
+    "./tests/setup.js"
+  ],
+  "node-option": [
+    "import=tsx"
+  ],
+  "timeout": 60000
+}

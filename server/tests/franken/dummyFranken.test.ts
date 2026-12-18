@@ -1,52 +1,138 @@
 // Run with: npm test (sets FRANKEN_DUMMY=true, ENV=local, DATA_FOLDER=./test-data/)
-import assert from 'node:assert/strict';
-import { afterEach, before, test } from 'node:test';
-import { connectFranken, disconnectFranken } from '../../src/8sleep/frankenServer.js';
+// Each test gets its own dac.sock path, so the tests can run concurrently.
+import { rmSync } from 'node:fs';
+import * as path from 'node:path';
+import { FrankenServer } from '../../src/8sleep/frankenServer.js';
 import {
-  clearDummyFrankenMessages,
-  getDummyFrankenMessages,
-  isDummyFrankenEnabled,
-  setDummyFrankenResponder,
-} from '../../src/8sleep/dummyFranken.js';
+    getDummyFrankenMessages,
+    isDummyFrankenEnabled,
+    setDummyFrankenResponder,
+    startDummyFrankenDevice,
+    useIsolatedSockPath,
+} from '../helpers/dummyFranken.js';
+import { strict as assert } from 'node:assert';
+import { expect } from "chai";
 
-before(() => {
-  assert.ok(isDummyFrankenEnabled(), 'FRANKEN_DUMMY=true is required; run these tests with npm test');
-});
 
-afterEach(async () => {
-  setDummyFrankenResponder(undefined);
-  clearDummyFrankenMessages();
-  await disconnectFranken();
-});
+describe('Franken', () => {
+    before((done) => {
+        if (!isDummyFrankenEnabled()) {
+            throw new Error('FRANKEN_DUMMY=true is required; run these tests with npm test');
+        }
+        done();
+    });
 
-test('connects to the dummy device through the sock', async () => {
-  const franken = await connectFranken();
-  assert.equal(franken.isClosed, false);
-});
+    it('establishes connection to the Unix socket', async () => {
+        const sockPath = useIsolatedSockPath();
 
-test('writes the command number and arg to the sock', async () => {
-  const franken = await connectFranken();
-  await franken.callFunction('SET_TEMP', '-20');
-  assert.deepEqual(getDummyFrankenMessages(), ['1\n-20']);
-});
+        try {
+            const frankenServer = await FrankenServer.init(sockPath);
+            startDummyFrankenDevice(sockPath);
+            const franken = await frankenServer.waitForFrankenFirmwareConnection()
+            assert.strictEqual(franken.isClosed, false);
+        } finally {
+            await FrankenServer.disconnect(sockPath);
+            rmSync(path.dirname(sockPath), {recursive: true, force: true});
+        }
+    });
 
-test('strips newlines from the arg before writing', async () => {
-  const franken = await connectFranken();
-  await franken.callFunction('SET_TEMP', '-2\n0');
-  assert.deepEqual(getDummyFrankenMessages(), ['1\n-20']);
-});
+    it('writes command number and argument to the socket', async () => {
+        const sockPath = useIsolatedSockPath();
+        try {
+            const frankenServer = await FrankenServer.init(sockPath);
+            startDummyFrankenDevice(sockPath);
+            const franken = await frankenServer.waitForFrankenFirmwareConnection()
+            await franken.callFunction('SET_TEMP', '-20');
+            expect(getDummyFrankenMessages(sockPath)).to.deep.equal(['1\n-20']);
+        } finally {
+            await FrankenServer.disconnect(sockPath);
+            rmSync(path.dirname(sockPath), {recursive: true, force: true});
+        }
+    });
 
-test('returns the response the dummy device sends back', async () => {
-  setDummyFrankenResponder((message) => `echo:${message}`);
-  const franken = await connectFranken();
-  const response = await franken.sendMessage('0');
-  assert.equal(response, 'echo:0');
-});
+    it('removes newline characters from argument before writing', async () => {
+        const sockPath = useIsolatedSockPath();
+        try {
+            const frankenServer = await FrankenServer.init(sockPath);
+            startDummyFrankenDevice(sockPath);
+            const franken = await frankenServer.waitForFrankenFirmwareConnection();
+            await franken.callFunction('SET_TEMP', '-2\n0');
+            expect(getDummyFrankenMessages(sockPath)).to.deep.equal(['1\n-20']);
+        } finally {
+            await FrankenServer.disconnect(sockPath);
+            rmSync(path.dirname(sockPath), {recursive: true, force: true});
+        }
+    });
 
-test('reconnects after a disconnect', async () => {
-  await connectFranken();
-  await disconnectFranken();
-  const franken = await connectFranken();
-  await franken.callFunction('ALARM_CLEAR', 'empty');
-  assert.deepEqual(getDummyFrankenMessages(), ['16\nempty']);
+    it('returns the canned response from the dummy device', async () => {
+        const sockPath = useIsolatedSockPath();
+        try {
+            setDummyFrankenResponder((message) => `echo:${message}`, sockPath);
+            const frankenServer = await FrankenServer.init(sockPath);
+            startDummyFrankenDevice(sockPath);
+            const franken = await frankenServer.waitForFrankenFirmwareConnection();
+            const response = await franken.sendMessage('0');
+            expect(response).to.equal('echo:0');
+        } finally {
+            await FrankenServer.disconnect(sockPath);
+            rmSync(path.dirname(sockPath), {recursive: true, force: true});
+        }
+    });
+
+    it('throws when init is called twice for the same socket path', async () => {
+        const sockPath = useIsolatedSockPath();
+        try {
+            await FrankenServer.init(sockPath);
+            let error: unknown;
+            try {
+                await FrankenServer.init(sockPath);
+            } catch (thrown) {
+                error = thrown;
+            }
+            assert.ok(error instanceof Error, 'expected init to throw');
+            assert.strictEqual((error as Error).name, 'FrankenAlreadyInitializedError');
+            assert.match((error as Error).message, new RegExp(sockPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        } finally {
+            await FrankenServer.disconnect(sockPath);
+            rmSync(path.dirname(sockPath), {recursive: true, force: true});
+        }
+    });
+
+    it('returns the same promise and Franken when called twice', async () => {
+        const sockPath = useIsolatedSockPath();
+        try {
+            const frankenServer = await FrankenServer.init(sockPath);
+            startDummyFrankenDevice(sockPath);
+            const firstCall = frankenServer.waitForFrankenFirmwareConnection();
+            const secondCall = frankenServer.waitForFrankenFirmwareConnection();
+            expect(secondCall).to.equal(firstCall);
+
+            const [firstFranken, secondFranken] = await Promise.all([firstCall, secondCall]);
+            expect(secondFranken).to.equal(firstFranken);
+            expect(frankenServer.waitForFrankenFirmwareConnection()).to.equal(firstCall);
+        } finally {
+            await FrankenServer.disconnect(sockPath);
+            rmSync(path.dirname(sockPath), {recursive: true, force: true});
+        }
+    });
+
+    it('can reconnect after being disconnected', async () => {
+        const sockPath = useIsolatedSockPath();
+        try {
+            const frankenServer = await FrankenServer.init(sockPath);
+            startDummyFrankenDevice(sockPath);
+            await frankenServer.waitForFrankenFirmwareConnection();
+            await FrankenServer.disconnect(sockPath);
+
+            const reconnectedServer = await FrankenServer.init(sockPath);
+            startDummyFrankenDevice(sockPath);
+            const reconnectedFranken = await reconnectedServer.waitForFrankenFirmwareConnection();
+            expect(reconnectedFranken.isClosed).to.equal(false);
+            await reconnectedFranken.callFunction('ALARM_CLEAR', 'empty');
+            expect(getDummyFrankenMessages(sockPath)).to.deep.equal(['16\nempty']);
+        } finally {
+            await FrankenServer.disconnect(sockPath);
+            rmSync(path.dirname(sockPath), {recursive: true, force: true});
+        }
+    });
 });

@@ -18,7 +18,7 @@ import numpy as np
 biometrics_path = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(biometrics_path))
 
-# Import the real readers without starting services, logging to disk, or using Sentry.
+# Import the real readers without starting services or logging to disk.
 test_logger = Mock()
 with patch.dict(sys.modules, {
     'get_logger': Mock(get_logger=Mock(return_value=test_logger)),
