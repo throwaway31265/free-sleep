@@ -39,6 +39,7 @@ export class Franken {
     private readonly socket: Socket,
     private readonly messageStream: MessageStream,
     private readonly sequentialQueue: SequentialQueue,
+    private readonly onDisconnect?: (instance: Franken) => void,
   ) {
   }
 
@@ -49,6 +50,9 @@ export class Franken {
     let responseBytes: Buffer;
     try {
       responseBytes = await this.sequentialQueue.exec(async () => {
+        if (this.isClosed) {
+          throw new Error('Franken socket is not connected');
+        }
         const requestBytes = Buffer.concat([Buffer.from(message), Franken.separator]);
         await this.write(requestBytes);
         const resp = await this.messageStream.readMessage(FRANKEN_RESPONSE_TIMEOUT_MS);
@@ -61,8 +65,8 @@ export class Franken {
     } catch (error) {
       if (error instanceof MessageReadTimeoutError) {
         logger.warn(`Timed out waiting for Franken response. Closing stale socket. message: ${message}`);
-        this.close();
       }
+      this.close();
       throw error;
     }
     const response = responseBytes.toString();
@@ -96,15 +100,23 @@ export class Franken {
   public close() {
     const socket = this.socket;
     if (!socket.destroyed) socket.destroy();
+    this.onDisconnect?.(this);
   }
 
   public get isClosed() {
-    return this.socket.destroyed;
+    return this.socket.destroyed || this.socket.readableEnded || this.socket.writableEnded;
   }
 
-  public static fromSocket(socket: Socket) {
+  public static fromSocket(socket: Socket, onDisconnect?: (instance: Franken) => void) {
     const messageStream = new MessageStream(socket, Franken.separator);
-    return new Franken(socket, messageStream, new SequentialQueue());
+    const instance = new Franken(socket, messageStream, new SequentialQueue(), onDisconnect);
+    const notifyDisconnect = () => {
+      onDisconnect?.(instance);
+    };
+    socket.once('close', notifyDisconnect);
+    socket.once('end', notifyDisconnect);
+    socket.once('error', notifyDisconnect);
+    return instance;
   }
 
   private async write(data: Buffer) {
@@ -122,10 +134,10 @@ class FrankenServer {
     await this.server.close();
   }
 
-  public async waitForFranken(): Promise<Franken> {
+  public async waitForFranken(onDisconnect?: (instance: Franken) => void): Promise<Franken> {
     const socket = await this.server.waitForConnection();
     logger.debug('FrankenServer connected');
-    return Franken.fromSocket(socket);
+    return Franken.fromSocket(socket, onDisconnect);
   }
 
   public static async start(path: string) {
@@ -159,22 +171,35 @@ let frankenServer: FrankenServer | undefined;
 let franken: Franken | undefined;
 let connectPromise: Promise<Franken> | undefined;
 
+function handleFrankenDisconnect(instance: Franken) {
+  if (franken === instance) {
+    logger.warn('Franken client socket closed; clearing cached instance for reconnect');
+    franken = undefined;
+    instance.close();
+  }
+}
+
 function waitForFrankenWithTimeout(server: FrankenServer) {
   if (!FRANKEN_CONNECTION_TIMEOUT_MS) {
-    return server.waitForFranken();
+    return server.waitForFranken(handleFrankenDisconnect);
   }
 
   const timeoutMessage = `Restarting Franken after ${FRANKEN_CONNECTION_TIMEOUT_MS / 1_000}s timeout`;
-  return promiseWithTimeout(server.waitForFranken(), () => {
+  return promiseWithTimeout(server.waitForFranken(handleFrankenDisconnect), () => {
     logger.warn(timeoutMessage);
     return new FrankenConnectionTimeoutError();
   });
 }
 
+// Clears only the active client socket so the listening Unix socket stays open for reconnects.
+export function resetFrankenClient() {
+  const current = franken;
+  franken = undefined;
+  current?.close();
+}
 
 async function shutdownFrankenServer() {
-  franken?.close();
-  franken = undefined;
+  resetFrankenClient();
   if (frankenServer) {
     await frankenServer.close();
     frankenServer = undefined;
@@ -184,7 +209,7 @@ async function shutdownFrankenServer() {
 export async function connectFranken(): Promise<Franken> {
   if (franken) {
     if (!franken.isClosed) return franken;
-    franken = undefined;
+    resetFrankenClient();
   }
   if (connectPromise) return connectPromise;
 
