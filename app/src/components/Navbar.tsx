@@ -1,5 +1,5 @@
 import { Badge, Box, BottomNavigation, BottomNavigationAction, Button, LinearProgress, Typography } from '@mui/material';
-import { ReactElement, useEffect, useMemo } from 'react';
+import { ReactElement, useMemo } from 'react';
 import NightsStayOutlinedIcon from '@mui/icons-material/NightsStayOutlined';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '@state/appStore.tsx';
@@ -14,12 +14,6 @@ export default function Navbar() {
   const { isUpdating } = useAppStore();
   const { data: serverInfo, isError: versionError } = useServerInfo();
   const { data: baseStatus } = useBaseStatus();
-
-  // DEBUG: log base status whenever it changes. Remove when done.
-  useEffect(() => {
-    // eslint-disable-next-line no-console
-    console.debug('[DEBUG] baseStatus', baseStatus);
-  }, [baseStatus]);
 
   const updateAvailable = Boolean(serverInfo?.updateAvailable) && !versionError;
   const activePage = getPageForPath(pathname);

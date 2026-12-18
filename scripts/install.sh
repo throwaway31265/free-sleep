@@ -39,7 +39,7 @@ rm -f "$ZIP_FILE"
 # Clean up existing directory and move new code into place
 echo "Setting up the installation directory..."
 rm -rf "$REPO_DIR"
-mv free-sleep-main "$REPO_DIR"
+mv free-sleep-deploy "$REPO_DIR"
 
 
 chown -R "$USERNAME":"$USERNAME" "$REPO_DIR"
@@ -212,6 +212,7 @@ WorkingDirectory=$SERVER_DIR
 Restart=always
 User=$USERNAME
 Environment=NODE_ENV=production
+ENVIRONMENT=LOG_LEVEL=warn
 Environment=VOLTA_HOME=/home/$USERNAME/.volta
 Environment=PATH=/home/$USERNAME/.volta/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
 
