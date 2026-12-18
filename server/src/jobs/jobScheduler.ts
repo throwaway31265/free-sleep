@@ -69,6 +69,28 @@ async function setupJobs() {
 }
 
 let RETRY_COUNT = 0;
+let clockJumpMonitorStarted = false;
+
+// Detects wall-clock jumps (e.g. NTP sync after boot) and rebuilds node-schedule timers.
+function startClockJumpMonitor() {
+  if (clockJumpMonitorStarted) return;
+  clockJumpMonitorStarted = true;
+
+  let lastCheckMs = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    const elapsedMs = now - lastCheckMs;
+    lastCheckMs = now;
+
+    if (Math.abs(elapsedMs - 60_000) > 30_000 && isSystemDateValid()) {
+      const jumpSeconds = Math.round((elapsedMs - 60_000) / 1_000);
+      logger.info(`System clock jump detected (${jumpSeconds}s); rescheduling jobs...`);
+      serverStatus.status.systemDate.status = 'healthy';
+      serverStatus.status.systemDate.message = '';
+      void setupJobs();
+    }
+  }, 60_000);
+}
 
 function waitForValidDateAndSetupJobs() {
   serverStatus.status.systemDate.status = 'started';
@@ -111,4 +133,5 @@ chokidar.watch(config.lowDbFolder).on('change', (changedPath) => {
 });
 
 // Initial job setup
+startClockJumpMonitor();
 waitForValidDateAndSetupJobs();
