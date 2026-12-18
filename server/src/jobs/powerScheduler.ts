@@ -12,7 +12,6 @@ import servicesDB from '../db/services.js';
 import memoryDB from '../db/memoryDB.js';
 
 
-
 export const schedulePowerOn = (settingsData: Settings, side: Side, day: DayOfWeek, power: DailySchedule['power']) => {
   if (!power.enabled) return;
   if (settingsData[side].awayMode) return;
@@ -42,8 +41,7 @@ export const schedulePowerOn = (settingsData: Settings, side: Side, day: DayOfWe
       serverStatus.status.powerSchedule.message = '';
     } catch (error: unknown) {
       serverStatus.status.powerSchedule.status = 'failed';
-      const message = error instanceof Error ? error.message : String(error);
-      serverStatus.status.powerSchedule.message = message;
+      serverStatus.status.powerSchedule.message = error instanceof Error ? error.message : String(error);
       logger.error(error);
     }
   });
@@ -66,7 +64,6 @@ const scheduleAnalyzeSleep = (dayOfWeekIndex: number, offHour: number, offMinute
       return;
     }
 
-    await memoryDB.read();
     const now = performance.now();
     if (memoryDB.data[side].analyzeSleep.lastRan) {
       const diffMs = now - memoryDB.data[side].analyzeSleep.lastRan;
@@ -114,11 +111,8 @@ export const schedulePowerOffAndSleepAnalysis = (settingsData: Settings, side: S
       serverStatus.status.powerSchedule.message = '';
     } catch (error: unknown) {
       serverStatus.status.powerSchedule.status = 'failed';
-      const message = error instanceof Error ? error.message : String(error);
-      serverStatus.status.powerSchedule.message = message;
+      serverStatus.status.powerSchedule.message = error instanceof Error ? error.message : String(error);
       logger.error(error);
     }
   });
 };
-
-

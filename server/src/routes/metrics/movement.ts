@@ -39,5 +39,4 @@ router.get('/movement', async (req: Request<object, object, object, MovementQuer
 });
 
 
-
 export default router;

@@ -60,10 +60,19 @@ const defaultData: Settings = {
 };
 
 const file = new JSONFile<Settings>(`${config.lowDbFolder}settingsDB.json`);
+// Starts with defaults so reads before initSettingsDB() still see a valid shape.
 const settingsDB = new Low<Settings>(file, defaultData);
-await settingsDB.read();
-// Allows us to add default values to the settings if users have existing settingsDB.json data
-settingsDB.data = _.merge({}, defaultData, settingsDB.data);
-await settingsDB.write();
+
+let isSettingsDBInitialized = false;
+
+// Loads settings from disk, merges in any new defaults, and writes them back. Must be awaited once at server startup.
+export async function initSettingsDB(): Promise<void> {
+  if (isSettingsDBInitialized) return;
+  await settingsDB.read();
+  // Allows us to add default values to the settings if users have existing settingsDB.json data
+  settingsDB.data = _.merge({}, defaultData, settingsDB.data);
+  await settingsDB.write();
+  isSettingsDBInitialized = true;
+}
 
 export default settingsDB;

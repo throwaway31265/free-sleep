@@ -1,18 +1,9 @@
 import _ from 'lodash';
 import express, { Request, Response } from 'express';
 import type { DeepPartial } from 'ts-essentials';
-import { Schedules } from '../../db/schedulesSchema.js';
+import { DailySchedule, DayOfWeek, Schedules, SchedulesSchema, Side, SideSchedule } from '../../db/schedulesSchema.js';
 import logger from '../../logger.js';
 import schedulesDB from '../../db/schedules.js';
-
-
-import {
-  DailySchedule,
-  DayOfWeek,
-  SchedulesSchema,
-  Side,
-  SideSchedule,
-} from '../../db/schedulesSchema.js';
 
 const router = express.Router();
 
@@ -37,7 +28,7 @@ router.post('/schedules', async (req: Request, res: Response) => {
   await schedulesDB.read();
 
   (
-    Object.entries(schedules) as [Side, Partial<SideSchedule>][]).forEach(([side, sideSchedule]) => {
+      Object.entries(schedules) as [Side, Partial<SideSchedule>][]).forEach(([side, sideSchedule]) => {
     (Object.entries(sideSchedule) as [DayOfWeek, Partial<DailySchedule>][]).forEach(([day, schedule]) => {
       if (schedule.power) {
         _.merge(schedulesDB.data[side][day].power, schedule.power);

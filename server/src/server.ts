@@ -1,21 +1,24 @@
-import './instrument.js';
 import express from 'express';
 import schedule from 'node-schedule';
 import { Server } from 'http';
 import logger from './logger.js';
-import { connectFranken, disconnectFranken } from './8sleep/frankenServer.js';
+import { FrankenServer } from './8sleep/frankenServer.js';
 import { FrankenMonitor } from './8sleep/frankenMonitor.js';
-import './jobs/jobScheduler.js';
+import { startJobScheduler, stopJobScheduler } from './jobs/jobScheduler.js';
 
 
 // Setup code
 import setupMiddleware from './setup/middleware.js';
-import setupRoutes from './setup/routes.js';
+import registerRoutes from './setup/routes.js';
 import config from './config.js';
 import serverStatus from './serverStatus.js';
 import { prisma } from './db/prisma.js';
-import { setupSentryTags } from './setupSentryTags.js';
 import { loadWifiSignalStrength } from './8sleep/wifiSignalStrength.js';
+import { initMemoryDB } from './db/memoryDB.js';
+import { initSettingsDB } from './db/settings.js';
+import { initSchedulesDB } from './db/schedules.js';
+import { initServicesDB } from './db/services.js';
+import { initTrimixBase } from './8sleep/trimixBaseControl.js';
 
 const port = 3000;
 const app = express();
@@ -59,6 +62,7 @@ async function gracefulShutdown(signal: string) {
   }, 15_000);
   logger.debug('Stopping node-schedule');
   await schedule.gracefulShutdown();
+  await stopJobScheduler();
   await disconnectPrisma();
 
 
@@ -72,7 +76,7 @@ async function gracefulShutdown(signal: string) {
 
     if (!config.remoteDevMode) {
       frankenMonitor?.stop();
-      await disconnectFranken();
+      await FrankenServer.disconnect();
       logger.debug('Successfully closed Franken components.');
     }
   } catch (err) {
@@ -89,7 +93,7 @@ async function initFranken() {
   logger.info('Initializing Franken on startup...');
   serverStatus.status.franken.status = 'started';
   // Force creation of the Franken and FrankenServer so it’s ready before we listen
-  await connectFranken();
+  await FrankenServer.init();
 
   serverStatus.status.franken.status = 'healthy';
   logger.info('Franken has been initialized successfully.');
@@ -107,8 +111,17 @@ const initFrankenMonitor = () => {
 
 // Main startup function
 async function startServer() {
+  // In-memory state must be ready before routes and jobs can read it
+  await initMemoryDB();
+  // Settings must be loaded before routes and jobs read them
+  await initSettingsDB();
+  await initSchedulesDB();
+  await initServicesDB();
+  // Base control reads memoryDB when it starts, so it must come after initMemoryDB
+  initTrimixBase();
   setupMiddleware(app);
-  setupRoutes(app);
+  registerRoutes(app);
+  startJobScheduler();
   // Listen on desired port
   server = app.listen(port, () => {
     logger.debug(`Server running on http://localhost:${port}`);
@@ -120,13 +133,11 @@ async function startServer() {
   if (!config.remoteDevMode) {
     void initFranken()
       .then(() => {
-        setupSentryTags();
         initFrankenMonitor();
       })
       .catch(error => {
         serverStatus.status.franken.status = 'failed';
-        const message = error instanceof Error ? error.message : String(error);
-        serverStatus.status.franken.message = message;
+        serverStatus.status.franken.message = error instanceof Error ? error.message : String(error);
 
         logger.error(error);
       });

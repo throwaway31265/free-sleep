@@ -10,7 +10,7 @@ export const loadMovementRecords = async (movementRecords: PrismaMovementRecord[
   const userTimeZone: string = settingsDB.data.timeZone || 'UTC';
 
   // Parse JSON fields
-  return movementRecords.map((record: any) => ({
+  return movementRecords.map((record: PrismaMovementRecord) => ({
     ...record,
     timestamp: moment.tz(record.timestamp * 1000, userTimeZone).format(),
   })) as MovementRecord[];

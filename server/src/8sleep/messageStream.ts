@@ -31,7 +31,7 @@ export class MessageStream {
     });
 
     readable.pipe(this.splitter);
-    readable.on('error', (error) => this.splitter.destroy(error));
+    readable.on('error', (error: Error) => this.splitter.destroy(error));
   }
 
   private async waitForData(timeoutMs?: number) {
@@ -54,7 +54,7 @@ export class MessageStream {
   }
 
   public async readMessage(timeoutMs?: number): Promise<Buffer> {
-    // eslint-disable-next-line no-constant-condition
+
     while (true) {
       if (this.queue.length > 0) {
         return this.queue.shift() as Buffer;

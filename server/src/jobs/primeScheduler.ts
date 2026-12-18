@@ -18,7 +18,7 @@ const scheduleRebootJob = (onHour: number, onMinute: number, timeZone: TimeZone)
   dailyRule.minute = onMinute;
   dailyRule.tz = timeZone;
 
-  const time = `${String(onHour).padStart(2,'0')}:${String(onMinute).padStart(2,'0')}`;
+  const time = `${String(onHour).padStart(2, '0')}:${String(onMinute).padStart(2, '0')}`;
   logger.debug(`Scheduling daily reboot job at ${time}`);
   schedule.scheduleJob(`daily-reboot-${time}`, dailyRule, async () => {
     try {
@@ -34,8 +34,7 @@ const scheduleRebootJob = (onHour: number, onMinute: number, timeZone: TimeZone)
       serverStatus.status.alarmSchedule.message = '';
     } catch (error: unknown) {
       serverStatus.status.alarmSchedule.status = 'failed';
-      const message = error instanceof Error ? error.message : String(error);
-      serverStatus.status.alarmSchedule.message = message;
+      serverStatus.status.alarmSchedule.message = error instanceof Error ? error.message : String(error);
       logger.error(error);
     }
   });
@@ -47,7 +46,7 @@ const scheduleCalibrationJob = (onHour: number, onMinute: number, timeZone: Time
   dailyRule.minute = onMinute;
   dailyRule.tz = timeZone;
 
-  const time = `${String(onHour).padStart(2,'0')}:${String(onMinute).padStart(2,'0')}`;
+  const time = `${String(onHour).padStart(2, '0')}:${String(onMinute).padStart(2, '0')}`;
   logger.debug(`Scheduling daily calibration job at ${time} for ${side}`);
   schedule.scheduleJob(`daily-calibration-${time}-${side}`, dailyRule, async () => {
     await servicesDB.read();
@@ -85,8 +84,7 @@ export const schedulePrimingRebootAndCalibration = (settingsData: Settings) => {
       serverStatus.status.primeSchedule.message = '';
     } catch (error: unknown) {
       serverStatus.status.primeSchedule.status = 'failed';
-      const message = error instanceof Error ? error.message : String(error);
-      serverStatus.status.primeSchedule.message = message;
+      serverStatus.status.primeSchedule.message = error instanceof Error ? error.message : String(error);
       logger.error(error);
     }
   });

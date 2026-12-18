@@ -4,10 +4,8 @@ import servicesDB from './db/services.js';
 import { prisma } from './db/prisma.js';
 import moment from 'moment-timezone';
 
-await servicesDB.read();
-
 class ServerStatus {
-  // eslint-disable-next-line no-use-before-define
+
   private static instance: ServerStatus;
 
   public status: ServerStatusType;
@@ -100,7 +98,7 @@ class ServerStatus {
     try {
       await prisma.$queryRaw`SELECT 1`;
       const quick = await prisma.$queryRawUnsafe<
-        Array<{ quick_check: string }>
+          Array<{ quick_check: string }>
       >(`PRAGMA quick_check;`);
       const quickCheckHealthy = quick?.[0] && Object.values(quick[0])[0] === 'ok';
       if (quickCheckHealthy) {
@@ -112,8 +110,7 @@ class ServerStatus {
       }
     } catch (error) {
       this.status.database.status = 'failed';
-      const message = error instanceof Error ? error.message : String(error);
-      this.status.database.message = message;
+      this.status.database.message = error instanceof Error ? error.message : String(error);
     }
   }
 

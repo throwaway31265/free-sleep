@@ -34,8 +34,7 @@ const scheduleAdjustment = (timeZone: TimeZone, side: Side, day: DayOfWeek, time
       serverStatus.status.temperatureSchedule.message = '';
     } catch (error: unknown) {
       serverStatus.status.temperatureSchedule.status = 'failed';
-      const message = error instanceof Error ? error.message : String(error);
-      serverStatus.status.temperatureSchedule.message = message;
+      serverStatus.status.temperatureSchedule.message = error instanceof Error ? error.message : String(error);
       logger.error(error);
     }
   });

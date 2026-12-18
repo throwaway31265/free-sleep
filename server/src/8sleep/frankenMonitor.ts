@@ -1,7 +1,7 @@
 import moment from 'moment-timezone';
 import logger from '../logger.js';
 import settingsDB from '../db/settings.js';
-import { connectFranken } from './frankenServer.js';
+import { FrankenServer } from './frankenServer.js';
 import { wait } from './promises.js';
 import { DeviceStatus, Version } from '../routes/deviceStatus/deviceStatusSchema.js';
 import { Side } from '../db/schedulesSchema.js';
@@ -9,7 +9,6 @@ import { Gesture, GestureSchema } from '../db/settingsSchema.js';
 import { updateDeviceStatus } from '../routes/deviceStatus/updateDeviceStatus.js';
 import { DeepPartial } from 'ts-essentials';
 import serverStatus from '../serverStatus.js';
-
 
 
 export class FrankenMonitor {
@@ -82,9 +81,9 @@ export class FrankenMonitor {
     this.processGesturesForSide(nextDeviceStatus, 'right');
   }
 
-
+  // NOTE Improve logging and move the timer hardcodes
   private async frankenLoop() {
-    const franken = await connectFranken();
+    const franken = await (await FrankenServer.get()).waitForFrankenFirmwareConnection();
     this.deviceStatus = await franken.getDeviceStatus(false);
     let hasGestures = this.deviceStatus.coverVersion !== Version.Pod3;
     let waitTime = hasGestures ? 2_000 : 60_000;
@@ -102,7 +101,7 @@ export class FrankenMonitor {
           waitTime = hasGestures ? 2_000 : 60_000;
           await wait(waitTime);
           if (!this.isRunning) break;
-          const franken = await connectFranken();
+          const franken = await (await FrankenServer.get()).waitForFrankenFirmwareConnection();
           const nextDeviceStatus = await franken.getDeviceStatus(hasGestures);
           await settingsDB.read();
           if (hasGestures) {
@@ -124,4 +123,3 @@ export class FrankenMonitor {
     logger.debug('FrankenMonitor loop exited');
   }
 }
-

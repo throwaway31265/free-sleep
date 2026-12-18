@@ -57,7 +57,6 @@ const updateSide = async (side: 'left' | 'right', sideStatus: DeepPartial<SideSt
   if (isAlarmVibrating !== undefined) {
     logger.debug('Can only set isAlarmVibrating to false for now...');
     if (!isAlarmVibrating) await executeFunction('ALARM_CLEAR', 'empty');
-    await memoryDB.read();
     memoryDB.data[side].isAlarmVibrating = false;
     await memoryDB.write();
   }

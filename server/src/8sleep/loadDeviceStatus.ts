@@ -11,7 +11,6 @@ import { WIFI_SIGNAL_STRENGTH } from './wifiSignalStrength.js';
 import { GestureSchema } from '../db/settingsSchema.js';
 
 
-
 type Gesture = {
   l: number;
   r: number;
@@ -36,11 +35,16 @@ type RawDeviceDataType = z.infer<typeof RawDeviceData>;
 
 // Reads & validates the raw response data from socket and converts it to an object
 const parseRawDeviceData = (response: string): RawDeviceDataType => {
-  const rawDeviceData = Object.fromEntries(response.split('\n').map(l => l.split(' = ')));
+  const rawDeviceData = Object.fromEntries(
+    response.split('\n').map((line): [string, string] => {
+      const [key, value = ''] = line.split(' = ');
+      return [key, value];
+    }),
+  );
 
   try {
-    RawDeviceData.parse(rawDeviceData);
-    return rawDeviceData;
+    // parse() returns the validated, typed object
+    return RawDeviceData.parse(rawDeviceData);
   } catch (error) {
     logger.error(error);
     throw error;
@@ -81,7 +85,6 @@ const decodeSettings = (rawSettings: string): DeviceStatus['settings'] => {
   const renamedDecoded = _.mapKeys(decoded, (value, key) => SETTINGS_KEY_MAPPING[key] || key);
   return renamedDecoded as DeviceStatus['settings'];
 };
-
 
 
 const detectCoverVersion = (sensorLabel?: string): Version => {
@@ -148,14 +151,12 @@ const detectHubVersion = async (): Promise<Version> => {
   }
 };
 
-const HUB_VERSION = await detectHubVersion();
 
 // The default naming convention was ugly... This remaps the keys to human-readable names
 export async function loadDeviceStatus(response: string, getGestures: boolean): Promise<DeviceStatus> {
   const rawDeviceData = parseRawDeviceData(response);
   const leftSideSecondsRemaining = Number(rawDeviceData.heatTimeL);
   const rightSideSecondsRemaining = Number(rawDeviceData.heatTimeR);
-  await memoryDB.read();
 
   const deviceStatus: DeviceStatus = {
     left: {
@@ -175,7 +176,7 @@ export async function loadDeviceStatus(response: string, getGestures: boolean): 
       isAlarmVibrating: memoryDB.data.right.isAlarmVibrating,
     },
     coverVersion: detectCoverVersion(rawDeviceData.sensorLabel),
-    hubVersion: HUB_VERSION,
+    hubVersion: await detectHubVersion(),
     freeSleep: {
       version: serverInfo.version,
       branch: serverInfo.branch,

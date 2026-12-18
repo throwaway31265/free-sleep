@@ -6,10 +6,7 @@ import { Services } from './servicesSchema.js';
 import config from '../config.js';
 
 
-const defaultData: Services = {
-  sentryLogging: {
-    enabled: false,
-  },
+export const defaultServicesData: Services = {
   biometrics: {
     enabled: false,
     jobs: {
@@ -60,12 +57,21 @@ const defaultData: Services = {
 };
 
 
-
 const file = new JSONFile<Services>(`${config.lowDbFolder}servicesDB.json`);
-const servicesDB = new Low<Services>(file, defaultData);
-await servicesDB.read();
-// Allows us to add default values to the services if users have existing servicesDB.json data
-servicesDB.data = _.merge({}, defaultData, servicesDB.data);
-await servicesDB.write();
+// Starts with defaults so reads before initServicesDB() still see a valid shape.
+const servicesDB = new Low<Services>(file, defaultServicesData);
+
+let isServicesDBInitialized = false;
+
+// Loads services from disk, merges in any new defaults, and writes them back. Must be awaited once at server startup.
+export async function initServicesDB(): Promise<void> {
+  if (isServicesDBInitialized) return;
+  await servicesDB.read();
+  // Allows us to add default values to the services if users have existing servicesDB.json data
+  // Drops the removed sentryLogging flag so old servicesDB.json files do not keep it around
+  servicesDB.data = _.omit(_.merge({}, defaultServicesData, servicesDB.data), 'sentryLogging') as Services;
+  await servicesDB.write();
+  isServicesDBInitialized = true;
+}
 
 export default servicesDB;

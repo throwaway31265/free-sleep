@@ -1,5 +1,5 @@
 import path from 'path';
-import chokidar from 'chokidar';
+import chokidar, { FSWatcher } from 'chokidar';
 import moment from 'moment-timezone';
 import schedule from 'node-schedule';
 
@@ -78,7 +78,7 @@ function waitForValidDateAndSetupJobs() {
     serverStatus.status.systemDate.message = '';
     logger.info('System date is valid. Setting up jobs...');
     void setupJobs();
-  } else if(RETRY_COUNT < 20) {
+  } else if (RETRY_COUNT < 20) {
     serverStatus.status.systemDate.status = 'retrying';
     const message = `System date is invalid (year 2010). Retrying in 5 seconds... (Attempt #${RETRY_COUNT}})`;
     serverStatus.status.systemDate.message = message;
@@ -93,8 +93,8 @@ function waitForValidDateAndSetupJobs() {
 }
 
 
-// Monitor the JSON file and refresh jobs on change
-chokidar.watch(config.lowDbFolder).on('change', (changedPath) => {
+// Reloads jobs when a LowDB file changes, skipping files that do not affect schedules
+function handleDbChange(changedPath: string) {
   const fileName = path.basename(changedPath);
   if (fileName === 'servicesDB.json') {
     logger.info(`Skipping restarting jobs for DB change: ${fileName}`);
@@ -108,7 +108,19 @@ chokidar.watch(config.lowDbFolder).on('change', (changedPath) => {
   } else {
     waitForValidDateAndSetupJobs();
   }
-});
+}
 
-// Initial job setup
-waitForValidDateAndSetupJobs();
+let lowDbWatcher: FSWatcher | undefined;
+
+// Starts job scheduling and watches the LowDB folder for changes. Call once from server startup.
+export function startJobScheduler() {
+  if (lowDbWatcher) return;
+  lowDbWatcher = chokidar.watch(config.lowDbFolder).on('change', handleDbChange);
+  waitForValidDateAndSetupJobs();
+}
+
+// Stops watching the LowDB folder so the process can exit.
+export async function stopJobScheduler() {
+  await lowDbWatcher?.close();
+  lowDbWatcher = undefined;
+}

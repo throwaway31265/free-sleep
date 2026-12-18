@@ -22,5 +22,5 @@ export const TIME_ZONES = [
   'Pacific/Auckland', // New Zealand
 ] as const;
 
-// eslint-disable-next-line @typescript-eslint/no-type-alias
+
 export type TimeZone = typeof TIME_ZONES[number];

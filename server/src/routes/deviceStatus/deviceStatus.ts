@@ -1,5 +1,5 @@
 import express, { Request, Response } from 'express';
-import { connectFranken } from '../../8sleep/frankenServer.js';
+import { FrankenServer } from '../../8sleep/frankenServer.js';
 import { DeviceStatus, DeviceStatusSchema } from './deviceStatusSchema.js';
 import logger from '../../logger.js';
 import { updateDeviceStatus } from './updateDeviceStatus.js';
@@ -8,7 +8,7 @@ import { DeepPartial } from 'ts-essentials';
 const router = express.Router();
 
 router.get('/deviceStatus', async (req: Request, res: Response) => {
-  const franken = await connectFranken();
+  const franken = await (await FrankenServer.get()).waitForFrankenFirmwareConnection();
   const resp = await franken.getDeviceStatus();
   res.json(resp);
 });

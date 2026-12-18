@@ -1,7 +1,7 @@
 import express, { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import moment from 'moment-timezone';
-import { sleepRecordSchema, SleepRecord } from '../../db/sleepRecordsSchema.js';
+import { SleepRecord, sleepRecordSchema } from '../../db/sleepRecordsSchema.js';
 import { loadSleepRecords } from '../../db/loadSleepRecords.js';
 import { prisma } from '../../db/prisma.js';
 
@@ -46,9 +46,9 @@ router.get('/sleep', async (req: Request<object, object, object, SleepQuery>, re
 
 
 router.put<
-  { id: string },
-  any,
-  SleepRecord
+    { id: string },
+    any,
+    SleepRecord
 >('/sleep/:id', async (req, res) => {
   const { id } = req.params;
   const parsedId = parseInt(id, 10);
@@ -57,15 +57,13 @@ router.put<
   }
 
   // Fetch the existing record
-  let existingRecord = await prisma.sleep_records.findUnique({
+  const existingRecord = await prisma.sleep_records.findUnique({
     where: { id: parsedId },
   });
   if (!existingRecord) {
     return res.status(404).json({ error: 'Sleep record not found' });
   }
-  const loadedRecords = await loadSleepRecords([existingRecord]);
-  // @ts-ignore
-  existingRecord = loadedRecords[0];
+  const [loadedExistingRecord] = await loadSleepRecords([existingRecord]);
 
   // Validate the request body
   const parsedData = sleepRecordSchema.partial().safeParse(req.body);
@@ -88,8 +86,7 @@ router.put<
     // @ts-expect-error
     updatedRecord.sleep_period_seconds = updatedRecord.left_bed_at - updatedRecord.entered_bed_at;
 
-    // @ts-expect-error
-    updatedRecord.times_exited_bed = existingRecord.not_present_intervals.filter(([start, end]) => {
+    updatedRecord.times_exited_bed = loadedExistingRecord.not_present_intervals.filter(([start, end]) => {
       const startTime = Math.floor(new Date(start).getTime() / 1000);
       const endTime = Math.floor(new Date(end).getTime() / 1000);
       // @ts-ignore

@@ -1,0 +1,60 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build
+    if: false # temporarily disabled
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: |
+            ./app/package-lock.json
+            ./server/package-lock.json
+
+      - name: Install dependencies (app)
+        working-directory: app
+        run: npm ci
+
+      - name: Install dependencies (server)
+        working-directory: server
+        run: npm ci
+
+      - name: Generate Prisma client
+        working-directory: server
+        run: npm run generate
+
+      - name: Build (server)
+        working-directory: server
+        run: npm run build:pr
+
+      - name: Build (app)
+        working-directory: app
+        run: npm run build:pr
+
+      - name: Package server output
+        run: |
+          mkdir -p free-sleep-main
+          mv server/dist server/public free-sleep-main/
+          zip -r free-sleep-main.zip free-sleep-main
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: free-sleep-main
+          path: free-sleep-main.zip

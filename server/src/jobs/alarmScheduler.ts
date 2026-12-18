@@ -10,11 +10,11 @@ import settingsDB from '../db/settings.js';
 import { AlarmJob, DailySchedule, DayOfWeek, Side } from '../db/schedulesSchema.js';
 import { executeFunction } from '../8sleep/deviceApi.js';
 import { getDayIndexForSchedule, logJob } from './utils.js';
-import { connectFranken } from '../8sleep/frankenServer.js';
 import { Settings } from '../db/settingsSchema.js';
+import { FrankenServer } from '../8sleep/frankenServer.js';
 
 
-export const executeAlarm = async ({ vibrationIntensity, duration, vibrationPattern, side, force=false }: AlarmJob) => {
+export const executeAlarm = async ({ vibrationIntensity, duration, vibrationPattern, side, force = false }: AlarmJob) => {
   try {
     const min10Duration = Math.max(10, duration);
     // Exit is side is in away mode
@@ -26,8 +26,8 @@ export const executeAlarm = async ({ vibrationIntensity, duration, vibrationPatt
       }
     }
 
-    // Exit if side is off
-    const franken = await connectFranken();
+    // Exit if side is off. The server is initialized at startup; get() avoids creating it again.
+    const franken = await (await FrankenServer.get()).waitForFrankenFirmwareConnection();
     const resp = await franken.getDeviceStatus();
     if (!resp[side].isOn && !force) {
       logger.debug('Not executing alarm, side is off!');
@@ -50,25 +50,23 @@ export const executeAlarm = async ({ vibrationIntensity, duration, vibrationPatt
 
     logger.debug(`Executing alarm... ${JSON.stringify(alarmPayload)}`);
     await executeFunction(command, hexPayload);
-    await memoryDB.read();
     memoryDB.data[side].isAlarmVibrating = true;
     await memoryDB.write();
 
-    setTimeout(
+    const clearVibratingTimer = setTimeout(
       async () => {
-        logger.debug('');
-        await memoryDB.read();
         memoryDB.data[side].isAlarmVibrating = false;
         await memoryDB.write();
       },
       min10Duration * 1_000
     );
+    // Clearing the flag is best-effort, so this timer should not keep the process alive (e.g. after a test run).
+    clearVibratingTimer.unref();
     serverStatus.status.alarmSchedule.status = 'healthy';
     serverStatus.status.alarmSchedule.message = '';
   } catch (error: unknown) {
     serverStatus.status.alarmSchedule.status = 'failed';
-    const message = error instanceof Error ? error.message : String(error);
-    serverStatus.status.alarmSchedule.message = message;
+    serverStatus.status.alarmSchedule.message = error instanceof Error ? error.message : String(error);
     logger.error(error);
   }
 };
@@ -162,10 +160,8 @@ export const scheduleAlarm = (settingsData: Settings, side: Side, day: DayOfWeek
       });
     } catch (error: unknown) {
       serverStatus.status.alarmSchedule.status = 'failed';
-      const message = error instanceof Error ? error.message : String(error);
-      serverStatus.status.alarmSchedule.message = message;
+      serverStatus.status.alarmSchedule.message = error instanceof Error ? error.message : String(error);
       logger.error(error);
     }
   });
 };
-

@@ -1,10 +1,10 @@
-import express, { Request, Response, Router } from 'express';
+import express, { Request, Response } from 'express';
 import moment from 'moment-timezone';
 import { z } from 'zod';
 import logger from '../../logger.js';
 import settingsDB from '../../db/settings.js';
 
-const router: Router = express.Router();
+const router = express.Router();
 
 const PresenceSideSchema = z.object({
   present: z.boolean(),

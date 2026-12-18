@@ -1,6 +1,7 @@
 // WARNING! - Any changes here MUST be the same between app/src/api & server/src/db/
 
 import { z } from 'zod';
+
 const timeRegexFormat = /^([01]\d|2[0-3]):([0-5]\d)$/;
 export const SideSchema = z.enum(['right', 'left']);
 
@@ -26,7 +27,6 @@ export const AlarmScheduleSchema = AlarmSchema.extend({
   enabled: z.boolean(),
   alarmTemperature: TemperatureSchema,
 }).strict();
-
 
 
 export const DailyScheduleSchema = z.object({
@@ -69,8 +69,8 @@ export type AlarmJob = z.infer<typeof AlarmJobSchema>;
 export type AlarmSchedule = z.infer<typeof AlarmScheduleSchema>;
 export type Time = z.infer<typeof TimeSchema>;
 
-// eslint-disable-next-line @typescript-eslint/no-type-alias
+
 export type DayOfWeek = keyof SideSchedule;
-// eslint-disable-next-line @typescript-eslint/no-type-alias
+
 // export type Side = keyof Schedules;
 export type Side = z.infer<typeof SideSchema>;

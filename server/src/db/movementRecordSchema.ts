@@ -9,4 +9,3 @@ export const movementRecordSchema = z.object({
 });
 
 export type MovementRecord = z.infer<typeof movementRecordSchema>;
-

@@ -1,15 +1,10 @@
-import * as Sentry from '@sentry/node';
-
 import _ from 'lodash';
 import express, { Request, Response } from 'express';
 import logger from '../../logger.js';
-
-const router = express.Router();
-
 import servicesDB from '../../db/services.js';
 import { ServicesSchema } from '../../db/servicesSchema.js';
-import { initSentry } from '../../instrument.js';
-import { setupSentryTags } from '../../setupSentryTags.js';
+
+const router = express.Router();
 
 router.get('/services', async (req: Request, res: Response) => {
   await servicesDB.read();
@@ -27,15 +22,6 @@ router.post('/services', async (req: Request, res: Response) => {
       details: validationResult?.error?.errors,
     });
     return;
-  }
-
-  if (body?.sentryLogging?.enabled === false) {
-    logger.debug('Disabling sentry...');
-    void Sentry.close();
-  } else if (body?.sentryLogging?.enabled === true) {
-    logger.debug('Enabling sentry...');
-    initSentry();
-    void setupSentryTags();
   }
 
   await servicesDB.read();

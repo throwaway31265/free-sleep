@@ -36,9 +36,7 @@ export async function loadWifiSignalStrength() {
     }
 
     const parts = activeLine.split(':');
-    const signal = Number(parts[2]) || 0;
-
-    WIFI_SIGNAL_STRENGTH = signal;
+    WIFI_SIGNAL_STRENGTH = Number(parts[2]) || 0;
     return WIFI_SIGNAL_STRENGTH;
   } catch (error) {
     logger.error(error);

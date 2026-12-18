@@ -1,8 +1,5 @@
 import express, { Request, Response } from 'express';
-import {
-  AlarmJob,
-  AlarmJobSchema,
-} from '../../db/schedulesSchema.js';
+import { AlarmJob, AlarmJobSchema, } from '../../db/schedulesSchema.js';
 import logger from '../../logger.js';
 import schedulesDB from '../../db/schedules.js';
 import { executeAlarm } from '../../jobs/alarmScheduler.js';

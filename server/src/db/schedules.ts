@@ -40,10 +40,19 @@ const defaultData: Schedules = {
 };
 
 const file = new JSONFile<Schedules>(`${config.lowDbFolder}schedulesDB.json`);
+// Starts with defaults so reads before initSchedulesDB() still see a valid shape.
 const schedulesDB = new Low<Schedules>(file, defaultData);
-await schedulesDB.read();
-// Allows us to add default values to the schedules if users have existing schedulesDB.json data
-schedulesDB.data = _.merge({}, defaultData, schedulesDB.data);
-await schedulesDB.write();
+
+let isSchedulesDBInitialized = false;
+
+// Loads schedules from disk, merges in any new defaults, and writes them back. Must be awaited once at server startup.
+export async function initSchedulesDB(): Promise<void> {
+  if (isSchedulesDBInitialized) return;
+  await schedulesDB.read();
+  // Allows us to add default values to the schedules if users have existing schedulesDB.json data
+  schedulesDB.data = _.merge({}, defaultData, schedulesDB.data);
+  await schedulesDB.write();
+  isSchedulesDBInitialized = true;
+}
 
 export default schedulesDB;

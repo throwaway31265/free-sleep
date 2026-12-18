@@ -1,8 +1,8 @@
 import express from 'express';
 
 import serverStatus from '../../serverStatus.js';
-const router = express.Router();
 
+const router = express.Router();
 
 
 // Endpoint to list all log files as clickable links

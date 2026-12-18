@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, mkdirSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync } from 'fs';
 import logger from './logger.js';
 
 
@@ -68,7 +68,7 @@ class Config {
     if (dacSockPath) {
       logger.debug(`'Custom dac.sock path configured, using ${dacSockPath}`);
       return dacSockPath;
-    } else if (!this.remoteDevMode){
+    } else if (!this.remoteDevMode) {
       logger.debug('No dac.sock path configured, defaulting to pod 3 path');
       return FIRMWARE_MAP.pod3FirmwareReset.dacLocation;
 

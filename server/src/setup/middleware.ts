@@ -40,18 +40,14 @@ function isAllowedOrigin(origin: string | undefined): boolean {
     return true;
   }
 
-  if (
-    origin.startsWith(`http://${getLocalIp()}:`) ||
-    origin.startsWith('http://localhost') ||
-    origin.startsWith('http://192.168.') ||
-    origin.startsWith('http://172.16.') ||
-    origin.startsWith('http://10.0.') ||
-    (ALLOWED_ORIGIN && origin.startsWith(ALLOWED_ORIGIN))
-  ) {
-    return true;
-  }
+  return !!(origin.startsWith(`http://${getLocalIp()}:`) ||
+      origin.startsWith('http://localhost') ||
+      origin.startsWith('http://192.168.') ||
+      origin.startsWith('http://172.16.') ||
+      origin.startsWith('http://10.0.') ||
+      (ALLOWED_ORIGIN && origin.startsWith(ALLOWED_ORIGIN)));
 
-  return false;
+
 }
 
 export default function (app: Express) {
