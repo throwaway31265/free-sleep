@@ -14,10 +14,10 @@ import PageHeader from '@components/PageHeader.tsx';
 import BedVisualization from './BedVisualization.tsx';
 import AngleControl from './AngleControl.tsx';
 
-const HEAD_LIMIT = 45;
-const FEET_LIMIT = 30;
+const HEAD_LIMIT = 60;
+const FEET_LIMIT = 45;
 const FEED_RATE = 50;
-const DEBOUNCE_MS = 500;
+const DEBOUNCE_MS = 1_000;
 // Keep "moving" showing briefly after a command, so the base has time to start reporting motion.
 const MIN_OPTIMISTIC_MS = 2000;
 
